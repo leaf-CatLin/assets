@@ -30,6 +30,11 @@ html, body {
             all 0.2s ease;
 }
 
+.HeaderButton {
+    white-space: nowrap;
+}
+
+
 /* 借鉴自哔哩哔哩的CSS文件:https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4e78abb0.css 源文件在本仓库 /assets/CSS/From/Bilibili/win/win.css */
 html,body {
     -webkit-box-sizing: border-box;
