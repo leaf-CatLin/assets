@@ -1,3 +1,103 @@
+function loadGetHtml() {
+    let baseUrl = window.location.href;
+    if (baseUrl.endsWith('/')) {
+        baseUrl = baseUrl.slice(0, -1);
+    }
+    const targetUrl = baseUrl + '/GET';
+    return fetch(targetUrl)
+        .then(res => res.text())
+        .then(html => {
+            const uiContainer = document.getElementById('ui');
+            if (!uiContainer) return;
+
+            // 先清空
+            uiContainer.innerHTML = '';
+
+            // 创建临时容器
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+
+            // 把所有节点挪进去，并自动执行script
+            const arr = Array.from(temp.childNodes);
+            arr.forEach(node => {
+                // 如果是script标签，手动创建新script执行
+                if(node.tagName === 'SCRIPT'){
+                    let s = document.createElement('script');
+                    // 复制属性
+                    Array.from(node.attributes).forEach(attr=>{
+                        s.setAttribute(attr.name, attr.value);
+                    });
+                    // 复制脚本内容
+                    s.textContent = node.textContent;
+                    uiContainer.appendChild(s);
+                }else{
+                    uiContainer.appendChild(node);
+                }
+            });
+
+            // 初始化卡片
+            if (window.initCards) {
+                window.initCards();
+            }
+        })
+        .catch(err => {
+            console.error('加载GET页面失败：', err);
+        });
+}
+
+
+
+
+
+
+const title = document.getElementById('title');
+// 记录上一次状态
+let isScreenSmall = null;
+// 阈值
+const WIDTH_LIMIT = 630;
+// 执行判断逻辑
+function checkScreenWidth() {
+    console.log('winW Updata')
+    const winW = window.innerWidth;
+    // 本次状态
+    const nowSmall = winW < WIDTH_LIMIT;
+    // 状态没变 → 直接返回，不执行
+    if (nowSmall === isScreenSmall) return;
+    // 状态变更，更新记录 + 执行对应函数
+    isScreenSmall = nowSmall;
+    if (nowSmall) {
+        winWSoSmall();
+    } else {
+        winWSoLange();
+    }
+}
+// 页面初始化执行一次
+checkScreenWidth();
+
+// 窗口缩放监听
+window.addEventListener('resize', checkScreenWidth);
+
+// 你自己的两个方法
+// 小屏：向下移动 + 淡出
+function winWSoSmall() {
+    title.style.top = `50px`;     /* 向下偏移 */
+    title.style.opacity = `0`;    /* 淡出 */
+    title.style.visibility = `hidden`;
+}
+
+// 大屏：回到原位置 + 显示
+function winWSoLange() {
+    title.style.top = `10px`;     /* 复位顶部 */
+    title.style.opacity = `1`;    /* 淡入 */
+    title.style.visibility = `visible`;
+}
+
+
+
+
+
+
+
 // 封装初始化逻辑，方便外部调用
 function initCards() {
     // 1. 每次都重新获取所有 .card 元素（关键！）
@@ -111,3 +211,29 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // 关键：把 initCards 暴露到全局，让 HTML 可以调用
 window.initCards = initCards;
+
+
+
+
+
+// 把年份写入span标签
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// 先加载页面内容，再执行Card、背景逻辑
+loadGetHtml().then(() => {
+    // 1. 初始化背景
+    const bg1 = document.querySelector('.bg-box-for1');
+    const bg2 = document.querySelector('.bg-box-for2');
+    loadImage(bgList.pc, bg1);
+    loadImage(bgList.mobile, bg2);
+
+    // 2. 再加载Card、window相关JS（保证在内容之后执行）
+
+    let s2 = document.createElement('script');
+    s2.src = "//assets.crazying-dev.top/JS/Card.js";
+    document.body.appendChild(s2);
+
+    let s3 = document.createElement('script');
+    s3.src = "//assets.crazying-dev.top/JS/all.js";
+    document.body.appendChild(s3);
+});
