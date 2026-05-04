@@ -7,9 +7,6 @@
 }
 
 @media (max-width: 490px) {
-    body{
-        min-width: 490px;
-    }
     .HeaderButton{
         min-width: 490px;
     }
