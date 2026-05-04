@@ -235,3 +235,18 @@ input:-webkit-autofill {
     box-shadow: 0 0 0 100px #fff inset
 }
 /* 来自哔哩哔哩的CSS文件:https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4e78abb0.css 源文件在本仓库 /assets/CSS/From/Bilibili/win/win.css 借鉴结束 */
+
+.aBackground{
+    width: 0;
+    background: rgb(255 255 0 / 0.8);
+}
+
+.aBackground a{
+    color: rgb(255,200,0);
+    /* 虚线下划线 */
+    text-decoration: underline dashed;
+    /* 调节虚线离文字距离 */
+    text-underline-offset: 4px;
+    /* 下划线粗细 */
+    text-decoration-thickness: 1px;
+}
