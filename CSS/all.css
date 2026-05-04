@@ -85,7 +85,6 @@ header{
     margin-right: 15px;
     margin-left: 20px;
     white-space: nowrap;
-    min-width: 490px;
 
 }
 #title {
@@ -100,6 +99,9 @@ header{
 
 .DontTon *{
     display: inline-block;
+}
+.DontTon {
+    min-width: 490px;
 }
 
 footer {
