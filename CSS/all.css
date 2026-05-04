@@ -6,24 +6,12 @@
     }
 }
 
-/* 核心：小屏幕时自动缩放整个页面 */
-@media (max-width: 768px) {
-    body {
-        /* 缩小整个页面内容（0.9 = 90%，可自行调整） */
-        transform: scale(0.9);
-        /* 保证缩放中心点在正中间 */
-        transform-origin: center top;
-        /* 修复缩放后产生的空白 */
-        width: 111%;
-        margin: 0 auto;
+@media (max-width: 490px) {
+    body{
+        min-width: 490px;
     }
-}
-
-/* 更小的屏幕（比如手机竖屏）继续缩小 */
-@media (max-width: 480px) {
-    body {
-        transform: scale(0.85);
-        width: 117.64%;
+    *{
+        min-width: 490px;
     }
 }
 
