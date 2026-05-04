@@ -239,6 +239,7 @@ input:-webkit-autofill {
 .aBackground{
     width: 0;
     background: rgb(255 255 0 / 0.8);
+    display: inherit;
 }
 
 .aBackground a{
