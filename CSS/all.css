@@ -6,12 +6,6 @@
     }
 }
 
-@media (max-width: 490px) {
-    .HeaderButton{
-        min-width: 490px;
-    }
-}
-
 
 * {
     margin: 0;
