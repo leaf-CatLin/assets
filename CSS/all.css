@@ -236,10 +236,20 @@ input:-webkit-autofill {
 }
 /* 来自哔哩哔哩的CSS文件:https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4e78abb0.css 源文件在本仓库 /assets/CSS/From/Bilibili/win/win.css 借鉴结束 */
 
-.aBackground{
-    width: 0;
-    background: rgb(255 255 0 / 0.8);
-    display: inherit;
+.aBackground {
+    width: auto;
+    display: inline-block; /* 你之前要的！ */
+
+    /* 初始背景：必须也写渐变，只是全透明 */
+    background: linear-gradient(to right, transparent, transparent);
+
+    /* 关键：加过渡动画，让颜色平滑变化 */
+    transition: background 0.4s ease;
+}
+
+.aBackground:hover {
+    /* 悬浮：从左到右渐出黄色 */
+    background: linear-gradient(to right, transparent, rgba(255, 255, 0, 0.8));
 }
 
 .aBackground a{
