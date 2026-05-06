@@ -275,9 +275,3 @@ input:-webkit-autofill {
     /* 下划线粗细 */
     text-decoration-thickness: 1px;
 }
-
-p {
-    white-space: nowrap;   /* 禁止换行 */
-    overflow: hidden;       /* 超出隐藏 */
-    text-overflow: ellipsis /* 超出显示省略号 */
-}
