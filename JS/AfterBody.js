@@ -228,12 +228,6 @@ loadGetHtml().then(() => {
     loadImage(bgList.mobile, bg2);
 
     // 2. 再加载Card、window相关JS（保证在内容之后执行）
+    initCards()
 
-    let s2 = document.createElement('script');
-    s2.src = "//assets.crazying-dev.top/JS/Card.js";
-    document.body.appendChild(s2);
-
-    let s3 = document.createElement('script');
-    s3.src = "//assets.crazying-dev.top/JS/all.js";
-    document.body.appendChild(s3);
 });
