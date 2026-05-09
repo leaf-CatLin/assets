@@ -219,15 +219,19 @@ window.initCards = initCards;
 // 把年份写入span标签
 document.getElementById('year').textContent = new Date().getFullYear();
 
-// 先加载页面内容，再执行Card、背景逻辑
-loadGetHtml().then(() => {
-    // 1. 初始化背景
-    const bg1 = document.querySelector('.bg-box-for1');
-    const bg2 = document.querySelector('.bg-box-for2');
-    loadImage(bgList.pc, bg1);
-    loadImage(bgList.mobile, bg2);
+if (typeof a !== 'undefined'){
+    alert('Be Ok')
+}else{
+    // 先加载页面内容，再执行Card、背景逻辑
+    loadGetHtml().then(() => {
+        // 1. 初始化背景
+        const bg1 = document.querySelector('.bg-box-for1');
+        const bg2 = document.querySelector('.bg-box-for2');
+        loadImage(bgList.pc, bg1);
+        loadImage(bgList.mobile, bg2);
 
-    // 2. 再加载Card、window相关JS（保证在内容之后执行）
-    initCards()
+        // 2. 再加载Card、window相关JS（保证在内容之后执行）
+        initCards()
 
-});
+    });
+}
