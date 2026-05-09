@@ -331,3 +331,95 @@ footer{
 .errorTitle #errorTitleFormouse{
     color: rgba(0,0,0,1);
 }
+
+
+
+
+
+
+
+.pc,.all {
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+    border: 5px;
+    width: auto;
+    height: auto;
+    display: flex;
+    /* ========== 新增/修改的关键行 ========== */
+    align-items: center; /* 让所有子元素垂直居中 */
+    gap: 10px; /* 头像和文字之间的间距，可自己调 */
+    padding: 10px; /* 给容器加一点内边距，避免贴边 */
+    /* ====================================== */
+}
+
+/* 删掉你原来的 .pc,.all * 这一段，或者改成下面这样 */
+.pc,.all * {
+    overflow: hidden;
+    /* 删掉 display: inline-block，否则会干扰 flex 布局 */
+}
+
+#Mya {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    /* ========== 新增/修改的关键行 ========== */
+    display: flex; /* 让 a 标签也变成 flex，方便控制 */
+    align-items: center; /* 内部元素居中 */
+    gap: 8px; /* 图片和文字之间的间距 */
+    text-decoration: none; /* 去掉 a 标签的下划线 */
+    color: inherit; /* 继承父元素文字颜色 */
+    /* ====================================== */
+}
+
+#Mya img{
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    /* ========== 新增/修改的关键行 ========== */
+    flex-shrink: 0; /* 防止头像被压缩变形 */
+    object-fit: cover; /* 保证图片不变形 */
+    /* ====================================== */
+}
+
+#mycrad {
+    width: 200px;
+    height: auto;
+}
+
+#MyCardGithub{
+    width: 20px;
+    height: 20px;
+}
+
+#MyCardWechat{
+    width: 20px;
+    height: 20px;
+}
+
+#MyCardXiaoHongShu{
+    height: 20px;
+    width: auto;
+}
+
+
+
+
+
+
+#AboutMe{
+    margin-left: 5%;
+    font-size: 20px;
+
+    line-height: 1.5;
+    letter-spacing: 1px;
+}
+
+#PlaceConntLook{
+    font-size: 1px;
+}
+
+.AboutMebutton{
+    font-size: 15px;
+    background-color: rgba(0,0,0,0);
+    color: rgb(255 150 0 / 0.85);
+}

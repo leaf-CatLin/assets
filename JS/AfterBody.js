@@ -220,7 +220,7 @@ window.initCards = initCards;
 document.getElementById('year').textContent = new Date().getFullYear();
 
 if (typeof a !== 'undefined'){
-    alert('Be Ok')
+    console.log('Be Ok')
 }else{
     // 先加载页面内容，再执行Card、背景逻辑
     loadGetHtml().then(() => {
