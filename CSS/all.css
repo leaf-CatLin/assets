@@ -11,6 +11,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    overflow: hidden;
 }
 body {
     min-height: 100vh;
@@ -69,6 +70,7 @@ header{
     width: 70px;
     aspect-ratio: unset;
     display: inline-block;
+    border-radius: 50%;
 }
 #me {
     height: calc(100% - 10px);
@@ -386,12 +388,7 @@ footer{
     height: auto;
 }
 
-#MyCardGithub{
-    width: 30px;
-    height: 30px;
-}
-
-#MyCardWechat{
+#MyCardGithub,#MyCardWechat,#MyCardQQ{
     width: 30px;
     height: 30px;
 }
@@ -399,6 +396,28 @@ footer{
 #MyCardXiaoHongShu{
     height: 30px;
     width: auto;
+}
+.CardBody{
+    background: rgba(200,200,200,0.8);
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+.CardBody .exitCard{
+    display: flex;
+    top: 10px;
+    right: 10px;
+    width: 20px;
+    height: 20px;
+}
+.CardBody .exitCard *{
+    width: inherit;
+    height: inherit;
+}
+#CardBodyForWeChat{
+    width: 40%;
+    min-width: 400px;
 }
 
 
