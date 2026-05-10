@@ -423,9 +423,9 @@ footer{
     height: inherit;
 }
 #CardBodyForWeChat{
-    width: 40%;
+    width: 40vw;
     min-width: 400px;
-    height: 40%;
+    height: 40vh;
     min-height: 600px;
 }
 #CardBodyForWeChat #WeChatImg{
