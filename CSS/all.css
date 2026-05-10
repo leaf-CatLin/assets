@@ -58,7 +58,12 @@ body {
     .bg-box-for1 { display: none; }
 }
 
-
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+}
 
 header{
     display: flex;
