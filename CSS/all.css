@@ -426,6 +426,11 @@ footer{
     width: 40%;
     min-width: 400px;
     height: 40%;
+    min-height: 600px;
+}
+#CardBodyForWeChat #WeChatImg{
+    width: auto;
+    height: 80%;
 }
 
 
