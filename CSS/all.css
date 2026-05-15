@@ -293,6 +293,8 @@ svg,img{
     height: inherit;
     all: inherit;
     display: inherit;
+    min-width: 1px;
+    min-height: 1px;
 }
 svg,img *{
     all:inherit;
@@ -410,6 +412,10 @@ footer{
 #MyCardXiaoHongShu{
     height: 30px;
     width: auto;
+}
+#MusicPcCardForNow{
+    width: 100px;
+    height: auto;
 }
 
 
