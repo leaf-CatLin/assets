@@ -37,7 +37,7 @@ let Music = {
     "Masquerade":"//assets.crazying-dev.top/audio/Masquerade.mp3",
     "Trouble Maker":"//assets.crazying-dev.top/audio/Trouble-Maker.mp3",
     "Умри если меня не любишь":"//assets.crazying-dev.top/audio/Умри-если-меня-не-любишь.mp3",
-    "不知道叫啥的音乐":"//assets.crazying-dev.top/audio/不知道叫啥的音乐.mp3"
+    "不知道叫啥的音乐":"//assets.crazying-dev.top/audio/不知道叫啥的音乐.mp3",
     "喵早安1":"//assets.crazying-dev.top/audio/喵早安1.mp3",
     "喵早安2":"//assets.crazying-dev.top/audio/喵早安2.mp3",
     "喵早安3":"//assets.crazying-dev.top/audio/喵早安3.mp3",
