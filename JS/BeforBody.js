@@ -31,3 +31,18 @@ function loadImage(urls, element) {
     }
     tryLoad();
 }
+
+
+let Music = {
+    "Masquerade":"//assets.crazying-dev.top/audio/Masquerade.mp3",
+    "Trouble Maker":"//assets.crazying-dev.top/audio/Trouble-Maker.mp3",
+    "Умри если меня не любишь":"//assets.crazying-dev.top/audio/Умри-если-меня-не-любишь.mp3",
+    "不知道叫啥的音乐":"//assets.crazying-dev.top/audio/不知道叫啥的音乐.mp3"
+    "喵早安1":"//assets.crazying-dev.top/audio/喵早安1.mp3",
+    "喵早安2":"//assets.crazying-dev.top/audio/喵早安2.mp3",
+    "喵早安3":"//assets.crazying-dev.top/audio/喵早安3.mp3",
+    "洛少爷 不知道叫啥":"//assets.crazying-dev.top/audio/洛少爷-不知道叫啥.mp3",
+    "王子健 歌名未知":"//assets.crazying-dev.top/audio/王子健-歌名未知.mp3",
+    "玫瑰少年":"//assets.crazying-dev.top/audio/玫瑰少年.mp3",
+    "魔道祖师翻唱":"//assets.crazying-dev.top/audio/魔道祖师翻唱.mp3"
+}
