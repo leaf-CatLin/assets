@@ -92,7 +92,7 @@ header{
     margin-right: 15px;
     margin-left: 20px;
     white-space: nowrap;
-
+    width: auto;
 }
 #title {
     display: flex;
@@ -108,7 +108,7 @@ header{
     display: inline-block;
 }
 .DontTon {
-    min-width: 490px;
+    min-width: 630px;
 }
 
 footer {

@@ -54,7 +54,7 @@ const title = document.getElementById('title');
 // 记录上一次状态
 let isScreenSmall = null;
 // 阈值
-const WIDTH_LIMIT = 630;
+const WIDTH_LIMIT = 760;
 // 执行判断逻辑
 function checkScreenWidth() {
     console.log('winW Updata')
