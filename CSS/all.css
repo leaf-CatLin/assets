@@ -423,6 +423,17 @@ footer{
     height: auto;
     margin: 0 auto;
 }
+#MusicPcCardForTurn{
+    display: flex;
+    justify-content: center;
+    width: auto;
+    height: 50px;
+    margin: 0 auto;
+}
+#MusicPcCardForTurn button{
+    height: 100%;
+    margin: 5px;
+}
 
 
 
