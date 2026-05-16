@@ -122,7 +122,7 @@ function initCards() {
     // 存放每个元素的定时器
     const hoverTimer = {};
     // 延时触发秒数 2秒
-    const DELAY_TIME = 100;
+    const DELAY_TIME = 2000;
 
     // 3. 辅助函数：根据 from 属性筛选卡片
     function GetStrFromForCard(__s){
@@ -174,6 +174,19 @@ function initCards() {
         });
     }
 
+    // 包含img标签 或 子元素有背景图
+    function hasImageChild(el) {
+        // 有img标签直接true
+        if (el.querySelector('img')) return true;
+        // 遍历子元素查背景图
+        const children = el.querySelectorAll('*');
+        for (let item of children) {
+            const bg = getComputedStyle(item).backgroundImage;
+            if (bg && bg !== 'none') return true;
+        }
+        return false;
+    }
+
     // 7. 卡片事件函数
     function Goto(__s){
         console.log(`Mouse Go to ${__s}`);
@@ -182,7 +195,9 @@ function initCards() {
             card.style.backgroundColor = `rgba(142, 142, 142, 0.6)`;
             if (card.tagName.toLowerCase() === 'img'){
                 card.style.minHeight = '120px';
-            }else{
+            }else if(hasImageChild(card)){
+                card.style.minHeight = '120px';
+            } else{
                 // 关键：给一个足够大的max-height实现自适应动画
                 card.style.minHeight = '20px';
             }
