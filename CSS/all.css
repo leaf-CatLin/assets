@@ -291,7 +291,6 @@ p {
 svg,img{
     min-width: 1px;
     min-height: 1px;
-    background: rgba(0,0,0,0);
     width: inherit;
     height: inherit;
     all: inherit;
@@ -299,6 +298,9 @@ svg,img{
 }
 svg,img *{
     all:inherit;
+}
+button{
+    background: rgba(0,0,0,0);
 }
 
 
