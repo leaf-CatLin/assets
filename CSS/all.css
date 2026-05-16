@@ -289,12 +289,13 @@ p {
     padding: 0; /* 去掉 p 标签默认的内边距 */
 }
 svg,img{
+    min-width: 1px;
+    min-height: 1px;
+    background: rgba(0,0,0,0);
     width: inherit;
     height: inherit;
     all: inherit;
     display: inherit;
-    min-width: 1px;
-    min-height: 1px;
 }
 svg,img *{
     all:inherit;
