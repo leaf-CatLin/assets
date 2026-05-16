@@ -121,8 +121,8 @@ function initCards() {
 
     // 存放每个元素的定时器
     const hoverTimer = {};
-    // 延时触发秒数 2秒
-    const DELAY_TIME = 2000;
+    // 延时触发秒数 1秒
+    const DELAY_TIME = 1000;
 
     // 3. 辅助函数：根据 from 属性筛选卡片
     function GetStrFromForCard(__s){
