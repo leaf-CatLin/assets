@@ -154,7 +154,9 @@ html, body {
             top 0.01s ease,
             all 0.2s ease;
 }
-
+card img{
+    background: rgba(0,0,0,0);
+}
 
 
 /* 借鉴自哔哩哔哩的CSS文件:https://s1.hdslb.com/bfs/static/shanks/laputa-home/assets/index-4e78abb0.css 源文件在本仓库 /assets/CSS/From/Bilibili/win/win.css */
@@ -416,9 +418,10 @@ footer{
     height: 30px;
     width: auto;
 }
-#MusicPcCardForNow{
-    width: 100px;
+#MusicPcCardForIconAndMore{
+    width: calc(100% - 20px);
     height: auto;
+    margin: 10px;
 }
 
 
