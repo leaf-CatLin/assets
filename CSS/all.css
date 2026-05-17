@@ -437,6 +437,9 @@ footer{
 #MusicPcCard{
     display: block;
 }
+#MusicPcCard *{
+    margin: 0 auto;
+}
 
 
 
