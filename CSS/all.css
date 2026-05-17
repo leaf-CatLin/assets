@@ -431,7 +431,7 @@ footer{
     margin: 0 auto;
 }
 #MusicPcCardForTurn button{
-    height: 100%;
+    height: inherit;
     margin: 5px;
 }
 #MusicPcCard{
