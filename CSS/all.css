@@ -424,9 +424,9 @@ footer{
     margin: 0 auto;
 }
 #MusicPcCardForIconAndMoreIcon{
-    width: 70px;
-    height: 70px;
-    margin: 0 auto;
+    width: 70px !important;
+    height: 70px !important;
+    margin: 0 auto !important;
 }
 #MusicPcCardForTurn{
     display: flex;
