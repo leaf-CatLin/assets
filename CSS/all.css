@@ -423,7 +423,7 @@ footer{
     height: auto;
     margin: 0 auto;
 }
-#MusicPcCardForIconAndMoreIcon{
+#MusicPcCardForIconAndMore #MusicPcCardForIconAndMoreIcon{
     width: 70px !important;
     height: 70px !important;
     margin: 0 auto !important;
