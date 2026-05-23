@@ -58,7 +58,7 @@ header{
 
 footer {
     width: 100%;
-    height: auto;
+    height: 180px;
     background: rgb(150 150 150 / 0.7);
     text-align: center;
     padding: 20px 0;
@@ -238,6 +238,11 @@ input {
 @media (max-width: 1000px) {
     .bg-box-for2 { background-image: url("https://img.hk256.top/random?t=webp&o=v"); }
     .bg-box-for1 { display: none; }
+}
+
+#FooterWithNone{
+    background: transparent;
+    height: 200px;
 }
 
 #Go-to-Github{
