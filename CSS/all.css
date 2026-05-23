@@ -446,7 +446,13 @@ input {
     height: 30px;
     width: auto;
 }
-#MusicPcCardForIconAndMore{
+#MusicPcCardForIconAndMoreForOutPut{
+    width: 100%;
+    height: auto;
+    margin: 0 auto;
+    position: relative;
+}
+#MusicPcCardForIconAndMoreForInPut{
     width: 100%;
     height: auto;
     margin: 0 auto;
@@ -469,7 +475,6 @@ input {
 }
 #MusicPcCard{
     display: block;
-    position: relative;
 }
 #MusicPcCard *{
     margin: 0 auto;
