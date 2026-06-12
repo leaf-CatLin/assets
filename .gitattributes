@@ -1,3 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-
+audio/罗小黑战记1.mp4 filter=lfs diff=lfs merge=lfs -text
+audio/罗小黑战记2.mp4 filter=lfs diff=lfs merge=lfs -text

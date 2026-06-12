@@ -490,15 +490,6 @@ input {
 #MusicPcCardForLastMusic,#MusicPcCardForNextMusic {
     color: rgba(127,127,127,0.8);
 }
-#MoreMusicListBox{
-    position: absolute;
-    transition: opacity 0.3s ease; /* 平滑过渡 */
-    height: 100px;
-    width: 10px;
-    background: rgba(0,0,0,1);
-    left: 10px;
-    top: 10px;
-}
 
 
 
