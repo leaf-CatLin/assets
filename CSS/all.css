@@ -426,7 +426,14 @@ input {
     /* ====================================== */
 }
 
-#Mya img{
+#MyAuBackground{
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+#MyAu{
     width: 50px;
     height: 50px;
     border-radius: 50%;
