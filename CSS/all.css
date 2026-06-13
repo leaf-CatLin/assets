@@ -414,7 +414,7 @@ input {
 }
 
 #Mya {
-    width: 50px;
+    width: auto;
     height: 50px;
     border-radius: 50%;
     /* ========== 新增/修改的关键行 ========== */
