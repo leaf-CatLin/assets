@@ -247,7 +247,7 @@ input {
 
 #Go-to-Github{
     height: 100%;
-    width: 70px;
+    width: 70px!important;
     aspect-ratio: unset;
     display: inline-block;
     border-radius: 50%;
