@@ -498,9 +498,12 @@ input {
 }
 
 #MyWorkPcCardForTitle{
-    background: rgb(76 76 76 / 0.4);
+    position:absolute;
+    top:10px;
+    left: 0;
 }
 #MyWorkPcCard{
+    position:relative;
     height: 300px;
 }
 
