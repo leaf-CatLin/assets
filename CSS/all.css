@@ -414,33 +414,28 @@ input {
     /* 删掉 display: inline-block，否则会干扰 flex 布局 */
 }
 /* ============================================
-   1. 让最外层的两个容器左右分列
+   1. body 使用 Flex 布局，左右分列
    ============================================ */
 
-/* 左边容器（包含所有 .pc 卡片）：向左浮动 */
-body > div:first-child {
-    float: left;
+body {
+    display: flex;
+    justify-content: space-between;  /* 两端对齐，中间留空 */
+    align-items: flex-start;         /* 顶部对齐，卡片高度不同时不会居中 */
+    gap: 20px;                        /* 左右两列之间的间距 */
 }
 
-/* 右边容器（包含所有 .all 卡片）：向右浮动 */
-body > div:nth-child(2) {
-    float: right;
-}
-
-/* 防止浮动塌陷：给 body 加 clearfix */
-body::after {
-    content: "";
-    display: block;
-    clear: both;
+/* 左右两个容器 */
+body > div {
+    display: flex;
+    flex-direction: column;          /* 内部卡片纵向排列 */
 }
 
 /* ============================================
-   2. 让 .all 卡片拥有和 .LeftPcCard 一样的边框样式
+   2. .all 卡片与 .LeftPcCard 共用相同外观
    ============================================ */
 
-/* 直接复用 .LeftPcCard 的卡片样式到 .all 上 */
+/* 让 .all 继承 .LeftPcCard 的样式 */
 .all {
-    /* 和 .LeftPcCard 完全一致的卡片外观 */
     background: rgba(255, 255, 255, 0.85);
     border-radius: 8px;
     padding: 12px 16px;
@@ -449,13 +444,12 @@ body::after {
     box-sizing: border-box;
 }
 
-/* 如果需要和 .pc 类保持一致的浮动行为 */
-.all {
-    display: block;
-    /* 宽度可以按需调整 */
-    width: 320px;  /* 与你 .pc 卡片相同的宽度 */
+/* 响应式：小屏幕下竖向堆叠 */
+@media (max-width: 768px) {
+    body {
+        flex-direction: column;
+    }
 }
-
 #Mya {
     width: auto;
     height: 50px;
