@@ -403,14 +403,14 @@ input {
 
 @media (max-width: 700px) {
     .pc {
-        display: none;
+        display: none !important;
     }
 
 }
 
 /* 删掉你原来的 .pc,.all * 这一段，或者改成下面这样 */
 .pc,.all * {
-    overflow: hidden;
+    overflow: hidden !important;
     /* 删掉 display: inline-block，否则会干扰 flex 布局 */
 }
 
@@ -497,8 +497,12 @@ input {
     color: rgba(127,127,127,0.8);
 }
 
-
-
+#MyWorkPcCardForTitle{
+    background: rgb(76 76 76 / 0.4);
+}
+#MyWorkPcCard{
+    height: 300px;
+}
 
 
 
