@@ -998,34 +998,36 @@ input {
 
 
 /* ============================================================
-   首页左右分列布局（仅影响 .ui-col-*，零影响其他页面）
-   原理：这两个类名只在 index.html 中存在
+   首页左右分列布局（仅影响 index.html，零影响其他页面）
+   原理：:has() 条件选择器，只有 #ui 内存在 .ui-col-left 才生效
    ============================================================ */
 
-/* ---- 左列（pc 卡片们）：向左浮动 ---- */
-.ui-col-left {
-    float: left;
-}
-
-/* ---- 右列（all 卡片们）：向右浮动 ---- */
-.ui-col-right {
-    float: right;
-}
-
-/* ---- 清除浮动：确保两列并列显示，容器不会塌陷 ---- */
-/* 当 #ui 中检测到这两个类时，让 #ui 有正确的高度 */
+/* ---- 让 #ui 变成 flex 容器（仅当有 .ui-col-left 时）---- */
 #ui:has(.ui-col-left) {
-    overflow: hidden;   /* 包含浮动元素，撑开容器 */
-    padding: 10px 20px; /* 左右留白，避免贴边 */
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 20px;                 /* 左右两列间距 */
+    padding: 10px 20px;       /* 整体留白 */
+}
+
+/* ---- 左列（pc 卡片们）：保持自然宽度 ---- */
+.ui-col-left {
+    flex-shrink: 0;           /* 不被压缩，保持原卡片宽度 */
+}
+
+/* ---- 右列（all 卡片们）：自动占满剩余全部空间 ---- */
+.ui-col-right {
+    flex: 1;                  /* 占据全部剩余空间 */
+    min-width: 0;             /* 允许缩小，防止内容溢出 */
 }
 
 /* ============================================================
-   .all 卡片样式（与 .pc / .LeftPcCard 保持一致外观）
-   这个类名只在 index.html 中使用，安全
+   .all 卡片样式（与 .pc / .LeftPcCard 一致外观，但宽度撑满右列）
    ============================================================ */
 
 .all {
-    width: 200px;           /* 与 .LeftPcCard 相同宽度 */
+    width: 100%;              /* 占满右列容器宽度 */
     height: auto;
     background: rgba(0, 0, 0, 0.4);
     border-radius: 8px;
@@ -1033,22 +1035,22 @@ input {
     align-items: center;
     gap: 10px;
     padding: 10px;
-    margin: 10px;
+    margin: 10px 0;           /* 上下间距，左右不设（由容器控制） */
     box-sizing: border-box;
 }
 
 /* ============================================================
    响应式：小屏幕（<=700px）下竖向堆叠
-   同样只影响这两个类名，不会误伤其他页面
    ============================================================ */
 
 @media (max-width: 700px) {
+    #ui:has(.ui-col-left) {
+        flex-direction: column;   /* 竖向排列 */
+        align-items: center;
+    }
     .ui-col-left,
     .ui-col-right {
-        float: none;        /* 取消浮动，变成正常文档流 */
-        width: 100%;        /* 占满宽度 */
-    }
-    .all {
-        width: 100%;        /* 卡片也变宽 */
+        width: 100%;
+        max-width: 360px;
     }
 }
