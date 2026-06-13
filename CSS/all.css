@@ -251,6 +251,7 @@ input {
     aspect-ratio: unset;
     display: inline-block;
     border-radius: 50%;
+    overflow: hidden;
 }
 #me {
     height: calc(100% - 10px);
