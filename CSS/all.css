@@ -414,27 +414,46 @@ input {
     /* 删掉 display: inline-block，否则会干扰 flex 布局 */
 }
 /* ============================================
-   1. body 使用 Flex 布局，左右分列
+   正确的布局方案：保持 body 正常，只调整卡片容器
    ============================================ */
 
+/* 首先恢复 body 的正常布局 */
 body {
-    display: flex;
-    justify-content: space-between;  /* 两端对齐，中间留空 */
-    align-items: flex-start;         /* 顶部对齐，卡片高度不同时不会居中 */
-    gap: 20px;                        /* 左右两列之间的间距 */
-}
-
-/* 左右两个容器 */
-body > div {
-    display: flex;
-    flex-direction: column;          /* 内部卡片纵向排列 */
+    display: block;  /* 取消之前的 flex */
+    /* 其他原有样式保持不变 */
 }
 
 /* ============================================
-   2. .all 卡片与 .LeftPcCard 共用相同外观
+   让包含卡片的两个外层容器左右分列
    ============================================ */
 
-/* 让 .all 继承 .LeftPcCard 的样式 */
+/* 创建一个容器包裹两个外层 div，让它们左右排列 */
+/* 如果已有容器，直接用已有容器；如果没有，需要在 HTML 中添加 */
+
+/* 方法1：使用浮动（兼容性最好） */
+/* 左边容器 */
+body > div:first-child {
+    float: left;
+    width: 320px;  /* 卡片宽度 */
+}
+
+/* 右边容器（包含 .all 卡片） */
+body > div:nth-child(2) {
+    float: right;
+    width: 320px;  /* 卡片宽度 */
+}
+
+/* 清除浮动，防止底部内容错位 */
+body::after {
+    content: "";
+    display: block;
+    clear: both;
+}
+
+/* ============================================
+   .all 卡片样式（与 .LeftPcCard 一致）
+   ============================================ */
+
 .all {
     background: rgba(255, 255, 255, 0.85);
     border-radius: 8px;
@@ -444,10 +463,16 @@ body > div {
     box-sizing: border-box;
 }
 
-/* 响应式：小屏幕下竖向堆叠 */
+/* ============================================
+   响应式：小屏幕下居中堆叠
+   ============================================ */
 @media (max-width: 768px) {
-    body {
-        flex-direction: column;
+    body > div:first-child,
+    body > div:nth-child(2) {
+        float: none;
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto;
     }
 }
 #Mya {
