@@ -583,71 +583,72 @@ input {
 
 
 /* ========================================
-   父级容器样式（固定宽高 + 内部滚动）
+   父级容器（固定宽高 + 顶部留白，避免挡到标题）
    ======================================== */
 
 #workList {
     /* ===== 固定尺寸 ===== */
-    width: 100%;                           /* 宽度跟随父级，不超出 */
-    height: 300px;                         /* 固定高度（超出则滚动） */
+    width: 100%;
+    height: 300px;
 
     /* ===== 溢出处理 ===== */
-    overflow-y: auto;                      /* 高度超出时显示垂直滚动条 */
-    overflow-x: hidden;                    /* 水平方向严禁溢出，禁止水平滚动 */
+    overflow-y: auto;
+    overflow-x: hidden;
 
-    /* ===== 内边距 ===== */
-    padding: 10px 8px;                     /* 上下10px，左右8px，避免内容贴边 */
-    box-sizing: border-box;                /* 内边距算在宽高内，确保尺寸严格固定 */
+    /* ===== 关键：顶部留白，防止盖住标题 ===== */
+    padding: 40px 12px 12px;    /* 顶部40px给标题，左右内边距 */
+    box-sizing: border-box;
 
-    /* ===== 防止内部元素撑破 ===== */
-    display: block;                        /* 块级元素，确保 width 生效 */
-}
-
-/* 自定义滚动条样式（半透明风格） */
-#workList::-webkit-scrollbar {
-    width: 6px;                            /* 滚动条宽度 */
-}
-
-#workList::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.08); /* 轨道：极低透明度 */
-    border-radius: 3px;                    /* 圆角 */
-}
-
-#workList::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.25); /* 滑块：半透明白色 */
-    border-radius: 3px;                    /* 圆角 */
-}
-
-#workList::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.4);  /* 悬停更明显 */
+    display: block;
 }
 
 /* ========================================
-   卡片容器（内部自适应，不撑破父级）
+   自定义滚动条（灰黑色风格）
+   ======================================== */
+
+#workList::-webkit-scrollbar {
+    width: 6px;
+}
+
+#workList::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);        /* 极浅灰轨道 */
+    border-radius: 3px;
+}
+
+#workList::-webkit-scrollbar-thumb {
+    background: rgba(60, 60, 60, 0.5);     /* 灰色滑块 */
+    border-radius: 3px;
+}
+
+#workList::-webkit-scrollbar-thumb:hover {
+    background: rgba(40, 40, 40, 0.7);     /* 悬停时更深 */
+}
+
+/* ========================================
+   卡片容器（黑白灰配色）
    ======================================== */
 
 .work-card {
-    /* ===== 尺寸控制：不超出父级 ===== */
-    width: 100%;                           /* 宽度占满父容器 */
-    box-sizing: border-box;                /* 内边距算在宽度内 */
+    /* ===== 尺寸控制 ===== */
+    width: 100%;
+    box-sizing: border-box;
 
-    /* ===== 半透明配色 ===== */
-    background: rgba(255, 255, 255, 0.12); /* 半透明白色背景 */
-    border: 1px solid rgba(255, 255, 255, 0.18);  /* 半透明边框 */
-    border-radius: 8px;                    /* 圆角 */
+    /* ===== 黑白灰配色 - 浅灰卡片底 ===== */
+    background: rgba(220, 220, 220, 0.25);  /* 浅灰白半透明背景 */
+    border: 1px solid rgba(0, 0, 0, 0.15);  /* 淡黑色边框 */
+    border-radius: 8px;
 
     /* ===== 内边距和间距 ===== */
-    padding: 10px 14px;                    /* 内边距 */
-    margin-bottom: 8px;                    /* 卡片之间的间距 */
+    padding: 12px 16px;
+    margin-bottom: 10px;
 
     /* ===== 阴影 ===== */
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 
-    /* ===== 布局 ===== */
+    /* ===== 布局（关键：防止名字被挤没） ===== */
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;                             /* 链接和按钮之间的最小间距 */
+    gap: 12px;                             /* 名字和按钮之间固定间距 */
 
     /* ===== 过渡动画 ===== */
     transition: all 0.3s ease;
@@ -655,47 +656,50 @@ input {
 
 /* 卡片悬停效果 */
 .work-card:hover {
-    background: rgba(255, 255, 255, 0.22); /* 悬停时背景变亮 */
-    transform: translateY(-2px);           /* 轻微上浮 */
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    background: rgba(180, 180, 180, 0.35); /* 悬停时变深一点 */
+    transform: translateY(-2px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
 }
 
 /* ========================================
-   链接区域
+   链接区域（关键修复：名字显示问题）
    ======================================== */
 
 .work-link {
     text-decoration: none;
-    display: flex;
-    align-items: center;
+    display: inline-block;                 /* 改用 inline-block，避免 flex 压缩 */
     flex: 1;                               /* 占据剩余空间 */
-    min-width: 0;                          /* 关键：允许被压缩，防止撑破盒子 */
+    min-width: 0;                          /* 允许被压缩 */
+    overflow: hidden;                      /* 防止溢出 */
 }
 
 .work-name {
     font-size: 15px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.95);
-    transition: color 0.2s ease;
+    color: #2a2a2a;                        /* 深灰色文字，确保能看到！ */
 
     /* ===== 防止长文字撑破盒子 ===== */
-    overflow: hidden;                      /* 超出隐藏 */
-    text-overflow: ellipsis;               /* 超出显示省略号 */
-    white-space: nowrap;                   /* 不换行 */
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    transition: color 0.2s ease;
 }
 
-/* 运行中状态 - 蓝色高亮 */
+/* 运行中状态 - 深灰突出显示 */
 .work-link.running .work-name {
-    color: rgba(120, 180, 255, 0.95);
+    color: #000000;                        /* 纯黑，突出运行中 */
+    font-weight: 600;                      /* 加粗 */
 }
 
 .work-link.running:hover .work-name {
-    color: rgba(150, 200, 255, 1);
+    color: #555555;                        /* 悬停时稍变灰 */
 }
 
-/* 未运行状态 - 灰色 */
+/* 未运行状态 - 浅灰色 */
 .work-link.stopped .work-name {
-    color: rgba(255, 255, 255, 0.45);
+    color: #888888;                        /* 中灰色 */
 }
 
 /* ========================================
@@ -706,51 +710,54 @@ input {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;                        /* 按钮组不被压缩，保证完整显示 */
+    flex-shrink: 0;                        /* 按钮不被压缩 */
 }
 
 /* ========================================
-   按钮（半透明配色）
+   按钮（黑白灰配色）
    ======================================== */
 
 .work-btn {
-    padding: 6px 14px;
+    padding: 7px 16px;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid #555555;             /* 深灰边框 */
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
     outline: none;
-    white-space: nowrap;                   /* 按钮文字不换行 */
+    white-space: nowrap;
 }
 
-/* 可用状态 - 半透明蓝色 */
+/* 可用状态 - 深灰背景 + 白字 */
 .work-btn.active {
-    background: rgba(74, 144, 217, 0.45);
-    color: rgba(255, 255, 255, 0.95);
+    background: #4a4a4a;                   /* 深灰色背景 */
+    color: #ffffff;                        /* 白色文字 */
 }
 
 .work-btn.active:hover {
-    background: rgba(74, 144, 217, 0.7);
+    background: #2a2a2a;                   /* 悬停变黑色 */
     transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 .work-btn.active:active {
     transform: translateY(0);
+    box-shadow: none;
 }
 
-/* 禁用状态 - 半透明灰色 */
+/* 禁用状态 - 浅灰背景 + 灰字 */
 .work-btn.disabled {
-    background: rgba(200, 200, 200, 0.12);
-    color: rgba(255, 255, 255, 0.4);
+    background: #cccccc;                   /* 浅灰色背景 */
+    color: #777777;                        /* 中灰色文字 */
+    border: 1px solid #aaaaaa;             /* 浅灰边框 */
     cursor: not-allowed;
-    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .work-btn.disabled:hover {
-    background: rgba(200, 200, 200, 0.12);
+    background: #cccccc;                   /* 悬停无变化 */
     transform: none;
+    box-shadow: none;
 }
 
 /* ========================================
@@ -759,12 +766,13 @@ input {
 
 @media (max-width: 480px) {
     #workList {
-        height: auto;                       /* 小屏幕下高度自适应，不用固定 */
+        height: auto;
         max-height: 260px;
+        padding: 40px 8px 8px;             /* 保留顶部留白 */
     }
 
     .work-card {
-        padding: 8px 10px;
+        padding: 10px 12px;
         flex-direction: column;
         align-items: flex-start;
     }
@@ -776,7 +784,11 @@ input {
     }
 
     .work-btn {
-        padding: 5px 12px;
+        padding: 6px 12px;
         font-size: 12px;
+    }
+
+    .work-name {
+        font-size: 14px;
     }
 }
