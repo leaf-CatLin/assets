@@ -823,11 +823,12 @@ input {
 
 /* 标题区域（我的作品）*/
 #MyWorkPcCardForTitle {
+    margin-left: 10px;
     margin-bottom: 8px;
 }
 
 #MyWorkPcCardForTitle h1 {
-    font-size: 16px;
+    font-size: 30px;
     font-weight: 500;
     margin: 0;
     color: #1a1a1a;
