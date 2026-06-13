@@ -529,7 +529,7 @@ input {
 
 #calendarBox {
     width: 100%;
-    background: #fff;
+    background: rgb(0 255 255 / 0);
     border-radius: 10px;
     padding: 16px;
     box-sizing: border-box; /* 关键：padding 不撑大盒子 */
@@ -543,8 +543,8 @@ input {
 }
 #prevBtn, #nextBtn {
     border: none;
-    background: #3498ff;
-    color: #fff;
+    background: rgb(52 152 255 / 0.7);
+    color: rgb(255 255 255 / 0.7);
     width: 28px;
     height: 28px;
     border-radius: 50%;
