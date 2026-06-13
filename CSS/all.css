@@ -813,31 +813,175 @@ input {
     cursor: not-allowed;
 }
 
-/* ========================================
-   响应式适配
-   ======================================== */
+/* ============================================================
+   我的作品卡片 - 整体容器
+   ============================================================ */
+#MyWorkPcCard {
+    position: relative;
+    padding: 10px 12px 12px;
+}
 
-@media (max-width: 480px) {
-    #workList {
-        height: auto;
-        max-height: 280px;
-        margin-top: 50px;
-    }
+/* 标题区域（我的作品）*/
+#MyWorkPcCardForTitle {
+    margin-bottom: 8px;
+}
 
-    .work-card {
-        padding: 12px 14px;
-        flex-direction: column;
-        align-items: flex-start;
-    }
+#MyWorkPcCardForTitle h1 {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0;
+    color: #1a1a1a;
+    letter-spacing: 1px;
+}
 
-    .work-actions {
-        margin-top: 10px;
-        width: 100%;
-        justify-content: flex-end;
-    }
+/* ============================================================
+   workList - 列表容器（固定高度 + 垂直滚动）
+   ============================================================ */
+#workList {
+    width: 100%;
+    height: 280px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 4px;
+    box-sizing: border-box;
+}
 
-    .work-btn {
-        padding: 6px 14px;
-        font-size: 13px;
-    }
+/* 滚动条美化（黑白灰风格） */
+#workList::-webkit-scrollbar {
+    width: 5px;
+}
+#workList::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 3px;
+}
+#workList::-webkit-scrollbar-thumb {
+    background: rgba(60, 60, 60, 0.5);
+    border-radius: 3px;
+}
+#workList::-webkit-scrollbar-thumb:hover {
+    background: rgba(40, 40, 40, 0.7);
+}
+
+/* ============================================================
+   work-card - 单条作品卡片（黑白灰配色）
+   ============================================================ */
+.work-card {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(235, 235, 235, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    transition: all 0.25s ease;
+}
+
+.work-card:hover {
+    background: rgba(210, 210, 210, 0.9);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* ============================================================
+   work-link / work-name - 项目名称（深色确保可见）
+   ============================================================ */
+.work-link {
+    text-decoration: none;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.work-name {
+    color: #1a1a1a;
+    font-size: 14px;
+    font-weight: 500;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+/* 运行中 - 黑色加粗突出显示 */
+.work-link.running .work-name {
+    color: #000000;
+    font-weight: 600;
+}
+
+.work-link.running:hover .work-name {
+    color: #444444;
+}
+
+/* 未运行 - 灰色 */
+.work-link.stopped .work-name {
+    color: #666666;
+}
+
+.work-link.stopped:hover .work-name {
+    color: #333333;
+}
+
+/* ============================================================
+   work-actions - 按钮组
+   ============================================================ */
+.work-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   work-btn - 按钮（黑白灰配色，缩小尺寸）
+   ============================================================ */
+.work-btn {
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid #555;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+    white-space: nowrap;
+}
+
+/* 可用状态 - 深灰底白字 */
+.work-btn.active {
+    background: #333;
+    color: #fff;
+    border-color: #333;
+}
+
+.work-btn.active:hover {
+    background: #1a1a1a;
+    transform: translateY(-1px);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.work-btn.active:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+/* 禁用状态 - 浅灰底灰字 */
+.work-btn.disabled {
+    background: #d5d5d5;
+    color: #888;
+    border: 1px solid #bbb;
+    cursor: not-allowed;
+}
+
+.work-btn.disabled:hover {
+    background: #d5d5d5;
+    transform: none;
+    box-shadow: none;
 }
