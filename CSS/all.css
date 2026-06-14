@@ -1098,57 +1098,35 @@ input {
 
 
 /* ==========================================================================
-   首页左右分列：
-   1) #ui 横向铺满全屏宽度，不留白
-   2) 右边栏始终在右边（永远不换行、不堆叠）
+   关键修复：让 .all 不再把标题和列表横向排成 flex items
+   原 .pc,.all { display:flex; align-items:center; } 导致 posts-header 与 posts-body 横向并排
    ========================================================================== */
-#ui {
-    width: 100%;
-    max-width: 100%;
+#ui .ui-col-right .all {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;    /* 让子项横向占满 */
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
     box-sizing: border-box;
 }
 
-/* 仅在首页有 .ui-col-left 时启用 flex 布局，避免影响其他页面 */
-#ui:has(.ui-col-left) {
-    display: flex;
-    flex-direction: row;        /* 始终横向 */
-    flex-wrap: nowrap;           /* 永远不换行，右边栏一直保持在右 */
-    justify-content: flex-start;
-    align-items: flex-start;
-    gap: 16px;
-    /* 铺满：两侧各留一点内边距，但让子项占满剩余宽度 */
-    padding: 10px 16px;
-    width: 100%;
+/* 让标题区与列表区都占满宽度 */
+#ui .ui-col-right .all .posts-header,
+#ui .ui-col-right .all .posts-body {
+    width: 100% !important;
     box-sizing: border-box;
 }
 
-/* 左列：固定宽度（220px 左右即可，按你卡片宽度来） */
-.ui-col-left {
-    flex: 0 0 auto;
-    width: 220px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-/* 右列：占满剩下的全部宽度 */
-.ui-col-right {
-    flex: 1 1 auto;
-    min-width: 0;                /* 允许收缩，省略号才能生效 */
-    width: 0;                    /* 配合 flex:1 让它真正占满剩余空间 */
-}
-
-/* 让右列里的 .all 容器占满右列宽度 */
-.ui-col-right .all {
-    width: 100%;
+/* 让每张帖子卡片也横向占满（避免 a 标签的 inline 行为导致变窄） */
+#ui .ui-col-right .all .post-card,
+#ui .ui-col-right .all .post-link {
+    width: 100% !important;
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
 }
 
 /* ==========================================================================
-   右侧帖子列表（标题区 + 滚动区）
+   以下保留之前的视觉样式（如已有则无需重复）
    ========================================================================== */
 .posts-header {
     padding: 12px 18px 10px;
@@ -1170,22 +1148,6 @@ input {
     box-sizing: border-box;
 }
 
-.posts-body::-webkit-scrollbar {
-    width: 6px;
-}
-.posts-body::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 3px;
-}
-.posts-body::-webkit-scrollbar-thumb {
-    background: rgba(200, 200, 200, 0.35);
-    border-radius: 3px;
-}
-.posts-body::-webkit-scrollbar-thumb:hover {
-    background: rgba(220, 220, 220, 0.55);
-}
-
-/* 卡片 */
 .post-card {
     background: rgba(235, 235, 235, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1202,7 +1164,6 @@ input {
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
 }
 
-/* 卡片链接：文字左 + 图片右，横向，不换行 */
 .post-link {
     display: flex;
     flex-direction: row;
@@ -1215,7 +1176,6 @@ input {
     box-sizing: border-box;
 }
 
-/* 文字区：弹性占满剩余宽度，随容器宽度变化触发省略号 */
 .post-info {
     flex: 1 1 auto;
     min-width: 0;
@@ -1243,7 +1203,6 @@ input {
     text-overflow: ellipsis;
 }
 
-/* 图片：固定在右侧 */
 .post-img {
     flex: 0 0 auto;
     width: 72px;
@@ -1253,6 +1212,17 @@ input {
     background: rgba(0, 0, 0, 0.25);
 }
 
-.post-link:not(:has(.post-img)) .post-info {
-    padding-right: 0;
+.posts-body::-webkit-scrollbar {
+    width: 6px;
+}
+.posts-body::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+}
+.posts-body::-webkit-scrollbar-thumb {
+    background: rgba(200, 200, 200, 0.35);
+    border-radius: 3px;
+}
+.posts-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(220, 220, 220, 0.55);
 }
