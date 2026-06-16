@@ -1241,32 +1241,37 @@ input {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* 标题 */
+#PostHead .post-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
 #PostHead #PostTitle {
     font-size: 28px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.95);
-    margin: 0 0 14px 0;
+    margin: 0;
     padding: 0;
     letter-spacing: 2px;
     white-space: normal;
     line-height: 1.4;
-    width: 100%;
+    flex: 1;
+    text-align: left;
 }
 
-/* 头像容器 */
 #PostHead #PostAvter {
-    width: 88px;
-    height: 88px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     overflow: hidden;
-    margin: 0 0 10px 0;
+    margin: 0;
     background: rgba(255, 255, 255, 0.1);
     border: 2px solid rgba(255, 255, 255, 0.2);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -1283,25 +1288,38 @@ input {
     display: block;
 }
 
-/* 作者 */
-#PostHead #PostAuto {
-    font-size: 15px;
-    color: rgba(255, 255, 255, 0.85);
-    margin: 4px 0;
-    padding: 0;
-    letter-spacing: 1px;
-    white-space: normal;
+#PostHead .post-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.15);
+    margin: 0 0 14px 0;
 }
 
-/* 日期 */
+#PostHead .post-header-bottom {
+    display: flex;
+    gap: 16px;
+}
+
 #PostHead #PostDate {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.55);
-    margin: 4px 0 0 0;
-    padding: 0;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
+    margin: 0;
+    padding: 6px 16px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: 0.5px;
-    white-space: normal;
+    white-space: nowrap;
+}
+
+#PostHead #PostAuto {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.75);
+    margin: 0;
+    padding: 6px 16px;
+    background: rgba(255, 200, 0, 0.15);
+    border-radius: 4px;
+    letter-spacing: 1px;
+    white-space: nowrap;
 }
 
 /* ---------- 正文内容卡 ---------- */
@@ -1464,14 +1482,31 @@ input {
         border-radius: 10px;
     }
 
+    #PostHead .post-header-top {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+
     #PostHead #PostTitle {
         font-size: 22px;
         letter-spacing: 1px;
     }
 
     #PostHead #PostAvter {
-        width: 72px;
-        height: 72px;
+        width: 56px;
+        height: 56px;
+    }
+
+    #PostHead .post-header-bottom {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #PostHead #PostDate,
+    #PostHead #PostAuto {
+        font-size: 12px;
+        padding: 5px 12px;
     }
 
     #PostText {
