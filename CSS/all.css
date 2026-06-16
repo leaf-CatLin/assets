@@ -252,6 +252,10 @@ input {
     display: inline-block;
     border-radius: 50%;
     overflow: hidden;
+    flex-shrink: 0;
+    /* display: flex;*/
+    align-items: center;
+    justify-content: center;
 }
 #me {
     height: calc(100% - 10px);
@@ -259,6 +263,10 @@ input {
     margin-bottom: 5px;
     margin-left: 10px;
     border-radius: 50%;
+    width: 60px;
+    /*height: 60px; */
+    flex-shrink: 0;
+    object-fit: cover;
 }
 .HeaderButton{
     display: flex;
