@@ -819,6 +819,7 @@ input {
     color: #999999;             /* 灰色文字 */
     border-color: #cccccc;
     cursor: not-allowed;
+    pointer-events: none;        /* 禁止点击 */
 }
 
 /* ============================================================
@@ -987,6 +988,7 @@ input {
     color: #888;
     border: 1px solid #bbb;
     cursor: not-allowed;
+    pointer-events: none;        /* 禁止点击 */
 }
 
 .work-btn.disabled:hover {
