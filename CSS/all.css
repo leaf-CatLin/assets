@@ -1518,3 +1518,199 @@ input {
     #PostText h2 { font-size: 19px; }
     #PostText h3 { font-size: 17px; }
 }
+
+/* ============================================================
+   PageWindow 弹出窗口样式
+   ============================================================ */
+
+/* 遮罩层 */
+#PageWindow {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+/* 遮罩背景 */
+.page-window-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+/* 弹出内容框 */
+.page-window-box {
+    position: relative;
+    background: rgba(30, 30, 30, 0.97);
+    border-radius: 12px;
+    padding: 28px 32px;
+    min-width: 340px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 15px;
+    line-height: 1.6;
+    box-sizing: border-box;
+    animation: pageWindowFadeIn 0.2s ease;
+}
+
+@keyframes pageWindowFadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* 关闭按钮 */
+.page-window-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 18px;
+    line-height: 26px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.page-window-close:hover {
+    background: rgba(255, 80, 80, 0.25);
+    border-color: rgba(255, 80, 80, 0.5);
+    color: rgba(255, 100, 100, 1);
+}
+
+/* 弹出窗口标题 */
+.page-window-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
+    margin: 0 0 20px 0;
+    padding: 0 28px 0 0;
+    letter-spacing: 1px;
+}
+
+/* 弹出窗口副标题/标签 */
+.page-window-label {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0 0 6px 0;
+    letter-spacing: 0.5px;
+}
+
+/* 输入框 & 下拉框 */
+.page-window-input,
+.page-window-select {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s ease;
+    margin-bottom: 16px;
+}
+
+.page-window-input:focus,
+.page-window-select:focus {
+    border-color: rgba(255, 200, 0, 0.6);
+}
+
+.page-window-input::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+.page-window-select option {
+    background: #2a2a2a;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+/* 提交按钮 */
+.page-window-submit {
+    width: 100%;
+    padding: 10px 0;
+    background: rgba(255, 200, 0, 0.85);
+    border: none;
+    border-radius: 6px;
+    color: rgba(0, 0, 0, 0.85);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 4px;
+}
+
+.page-window-submit:hover {
+    background: rgba(255, 200, 0, 1);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(255, 200, 0, 0.3);
+}
+
+.page-window-submit:active {
+    transform: translateY(0);
+}
+
+.page-window-submit:disabled {
+    background: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.4);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* 状态提示文字 */
+.page-window-tip {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: center;
+    margin: 10px 0 0 0;
+}
+
+.page-window-tip.success {
+    color: rgba(100, 220, 120, 0.9);
+}
+
+.page-window-tip.error {
+    color: rgba(255, 100, 100, 0.9);
+}
+
+/* 帮助弹窗图片 */
+.page-window-help-img {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: 8px;
+    display: block;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* 小屏幕适配 */
+@media (max-width: 500px) {
+    #PageWindow {
+        padding: 12px;
+        align-items: flex-end;
+    }
+
+    .page-window-box {
+        min-width: unset;
+        padding: 22px 20px;
+        border-radius: 10px 10px 0 0;
+    }
+}
