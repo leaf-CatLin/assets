@@ -997,6 +997,84 @@ input {
     box-shadow: none;
 }
 
+/* ============================================================
+   MyWriter 页面（放大版作品列表）
+   ============================================================ */
+.mywriter-container {
+    max-width: 1100px;
+    margin: 30px auto 60px;
+    padding: 30px 40px;
+    background: rgb(255 255 255 / 0.85);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.mywriter-title-box {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.mywriter-title-box h1 {
+    font-size: 36px;
+    font-weight: 500;
+    color: #1a1a1a;
+    margin: 0 0 8px 0;
+    letter-spacing: 2px;
+}
+
+.mywriter-subtitle {
+    font-size: 15px;
+    color: #666;
+    margin: 0;
+    letter-spacing: 1px;
+}
+
+/* 放大版 workList */
+.mywriter-list {
+    width: 100%;
+    max-height: 70vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+.mywriter-list::-webkit-scrollbar {
+    width: 8px;
+}
+.mywriter-list::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+}
+.mywriter-list::-webkit-scrollbar-thumb {
+    background: rgba(60, 60, 60, 0.5);
+    border-radius: 4px;
+}
+.mywriter-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(40, 40, 40, 0.7);
+}
+
+/* 放大版 work-card */
+.mywriter-list .work-card {
+    padding: 16px 20px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    gap: 12px;
+}
+
+.mywriter-list .work-name {
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.mywriter-list .work-btn {
+    padding: 8px 18px;
+    font-size: 14px;
+    border-radius: 6px;
+}
+
 
 
 

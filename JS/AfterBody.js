@@ -234,6 +234,34 @@ window.initCards = initCards;
 // 把年份写入span标签
 document.getElementById('year').textContent = new Date().getFullYear();
 
+// ============================================================
+// 作品列表（workList）全局数据
+// ============================================================
+window.WorkList = [];
+
+// 加载作品列表数据（仅获取，不渲染）
+function loadWorkListData() {
+    const workFrom = "https://api.crazying-dev.top/work";
+    return fetch(workFrom)
+        .then(res => res.json())
+        .then(list => {
+            console.log("Get list", list);
+            window.WorkList = list;
+            return list;
+        })
+        .catch(err => {
+            console.error("Get error", err);
+            return [];
+        });
+}
+window.loadWorkListData = loadWorkListData;
+
+// 页面加载完成时自动获取数据
+window.addEventListener('DOMContentLoaded', () => {
+    loadWorkListData();
+});
+
+
 if (typeof a !== 'undefined'){
     console.log('Be Ok')
 }else{
@@ -248,5 +276,7 @@ if (typeof a !== 'undefined'){
         // 2. 再加载Card、window相关JS（保证在内容之后执行）
         initCards()
 
+        // 3. 加载作品列表数据
+        loadWorkListData();
     });
 }
