@@ -281,8 +281,3 @@ if (typeof a !== 'undefined'){
     });
 }
 
-function AddMyQQ(){
-    const uin = "3890320020";
-    // 通过 QQ 官方网页聊天入口添加好友（qm.qq.com/q/ 需要短码，不能直接用QQ号）
-    window.open(`http://wpa.qq.com/msgrd?v=3&uin=${uin}&site=qq&menu=yes`, "_blank");
-}
