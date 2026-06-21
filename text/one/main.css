@@ -4,7 +4,7 @@
     src: url('https://assets.crazying-dev.top/font/CEFFontsCJK.woff2') format('woff2'),url('https://ciallovo.top/assets/fonts/CEFFontsCJK.woff2') format('woff2'), url('https://cdn.bootcdn.net/ajax/libs/webfont/1.6.28/fonts/ma-shan-zheng.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
-    font-display: swap; /* 防止字体加载前显示默认字体 */
+    font-display: swap;
 }
 
 * {
@@ -23,7 +23,7 @@ body {
         min-width: 1200px;
     }
 }
-html,body {
+html,body{
     -webkit-box-sizing: border-box;
     box-sizing: border-box;
     line-height: 1;
@@ -38,7 +38,6 @@ html,body {
     overflow-anchor: none;
     margin: 0;
     padding: 0;
-    /* font-family: PingFang SC,HarmonyOS_Regular,Helvetica Neue,Microsoft YaHei,sans-serif */ /* 非常抱歉，我找到了更好的字体，不用你了,留着做备用字体吧 */
     font-family: 'OriginalHandWrite', "楷体", KaiTi, "华文行楷", STXingkai, 'Ma Shan Zheng', cursive, sans-serif, PingFang SC, HarmonyOS_Regular, Helvetica Neue, Microsoft YaHei, serif, -apple-system,BlinkMacSystemFont,Helvetica Neue,Helvetica,Arial,PingFang SC,Hiragino Sans GB,Microsoft YaHei,sans-serif !important;
 }
 @media(max-resolution: 1dppx),(-webkit-max-device-pixel-ratio:1) {
@@ -63,14 +62,10 @@ footer {
     padding: 20px 0;
     color: #252525;
     font-size: 14px;
-    /* position: static; */
     margin-top: 30px;
     position: absolute;
     bottom: 0;
 }
-
-
-
 
 dd {
     font-size: 16px;

@@ -1373,6 +1373,67 @@ input {
     }
 }
 
+/* ============================================================
+   Privacy（隐私声明）页面
+   ============================================================ */
+.privacy-content {
+    margin-top: 24px;
+    line-height: 1.8;
+}
+
+.privacy-heading {
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+    margin: 28px 0 10px;
+    padding-left: 12px;
+    border-left: 3px solid #ffb347;
+}
+
+.privacy-text {
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.75);
+    margin: 10px 0;
+}
+
+.privacy-text a {
+    color: #ffb347;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.privacy-text a:hover {
+    color: #ffcc66;
+}
+
+.privacy-list {
+    margin: 10px 0 10px 24px;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 15px;
+}
+
+.privacy-list li {
+    margin: 6px 0;
+}
+
+.privacy-last {
+    margin-top: 36px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.4);
+    text-align: right;
+}
+
+@media (max-width: 600px) {
+    .privacy-heading {
+        font-size: 18px;
+    }
+    .privacy-text,
+    .privacy-list {
+        font-size: 14px;
+    }
+}
+
 
 
 
