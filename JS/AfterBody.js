@@ -278,6 +278,43 @@ if (typeof a !== 'undefined'){
 
         // 3. 加载作品列表数据
         loadWorkListData();
+
+        // 4. 启动站点运行时间计时器
+        updateSiteRunningTime();
+        setInterval(updateSiteRunningTime, 1000);
     });
+}
+
+// 网站运行时间计时（起始时间：2026/6/22 00:00:00）
+function updateSiteRunningTime() {
+    const startDate = new Date('2026-06-22T00:00:00');
+    const now = new Date();
+    const diff = now - startDate;
+
+    if (diff < 0) {
+        document.getElementById('siteRunningTime').textContent = '尚未开始';
+        return;
+    }
+
+    // 计算各时间单位
+    const totalSeconds = Math.floor(diff / 1000);
+    const seconds = totalSeconds % 60;
+    const totalMinutes = Math.floor(totalSeconds / 60);
+    const minutes = totalMinutes % 60;
+    const totalHours = Math.floor(totalMinutes / 60);
+    const hours = totalHours % 24;
+    const totalDays = Math.floor(totalHours / 24);
+
+    // 计算年、月、日（近似值）
+    const years = Math.floor(totalDays / 365);
+    const remainingDaysAfterYears = totalDays % 365;
+    const months = Math.floor(remainingDaysAfterYears / 30);
+    const days = remainingDaysAfterYears % 30;
+
+    const timeStr = `${years}年${months}月${days}日 ${hours}时${minutes}分${seconds}秒`;
+    const el = document.getElementById('siteRunningTime');
+    if (el) {
+        el.textContent = timeStr;
+    }
 }
 
