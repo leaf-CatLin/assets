@@ -11,6 +11,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    color: inherit;
 }
 body {
     min-height: 100vh;
@@ -54,13 +55,13 @@ header{
     height: 70px;
 }
 
-footer {
+#footer{
     width: 100%;
     height: 180px;
-    background: rgb(150 150 150 / 0.7);
+    background: #2E4659;
     text-align: center;
     padding: 20px 0;
-    color: #252525;
+    color: #1A2423;
     font-size: 14px;
     margin-top: 30px;
     position: absolute;
@@ -187,4 +188,7 @@ input {
     border: none;
     font-size: inherit;
     font-family: inherit
+}
+#CopyRight{
+    font-family: -apple-system, BlinkMacSystemFont,'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;"
 }
