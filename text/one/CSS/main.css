@@ -635,3 +635,195 @@ input {
 }
 
 
+/* ===== WindowsCardWithCenterSreen 弹窗样式 ===== */
+#WindowsCardWithCenterSreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#WindowsCardWithCenterSreen.active {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+}
+
+/* 半透明遮罩层 */
+#WindowsCardWithCenterSreen::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+/* 弹窗卡片容器 */
+#WindowsCardWithCenterSreen .windows-card {
+    position: relative;
+    z-index: 1;
+    min-width: 360px;
+    max-width: 600px;
+    width: 90%;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(106, 140, 137, 0.2);
+    border-radius: 16px;
+    box-shadow: 0 16px 48px rgba(58, 95, 107, 0.2);
+    overflow: hidden;
+    transform: scale(0.9) translateY(20px);
+    transition: transform 0.3s ease;
+}
+
+#WindowsCardWithCenterSreen.active .windows-card {
+    transform: scale(1) translateY(0);
+}
+
+/* 弹窗标题栏 */
+#WindowsCardWithCenterSreen .windows-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(106, 140, 137, 0.15);
+}
+
+#WindowsCardWithCenterSreen .windows-card-title {
+    font-size: 18px;
+    color: #2E4659;
+    font-weight: 400;
+}
+
+#WindowsCardWithCenterSreen .windows-card-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(106, 140, 137, 0.1);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6A8C89;
+    font-size: 16px;
+    transition: all 0.2s ease;
+}
+
+#WindowsCardWithCenterSreen .windows-card-close:hover {
+    background: rgba(106, 140, 137, 0.25);
+    color: #2E4659;
+    transform: rotate(90deg);
+}
+
+/* 弹窗内容区域 */
+#WindowsCardWithCenterSreen .windows-card-body {
+    padding: 20px;
+    color: #1A2423;
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: normal;
+}
+
+#WindowsCardWithCenterSreen .windows-card-body p {
+    white-space: normal;
+}
+
+/* 弹窗底部区域 */
+#WindowsCardWithCenterSreen .windows-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid rgba(106, 140, 137, 0.15);
+}
+
+#WindowsCardWithCenterSreen .windows-card-btn {
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+#WindowsCardWithCenterSreen .windows-card-btn-cancel {
+    background: rgba(106, 140, 137, 0.1);
+    color: #6A8C89;
+}
+
+#WindowsCardWithCenterSreen .windows-card-btn-cancel:hover {
+    background: rgba(106, 140, 137, 0.2);
+}
+
+#WindowsCardWithCenterSreen .windows-card-btn-confirm {
+    background: linear-gradient(135deg, #6A8C89 0%, #579491 100%);
+    color: #E8EEED;
+}
+
+#WindowsCardWithCenterSreen .windows-card-btn-confirm:hover {
+    box-shadow: 0 4px 12px rgba(106, 140, 137, 0.3);
+    transform: translateY(-1px);
+}
+
+/* ===== 弹窗暗色模式 ===== */
+body.night-mode #WindowsCardWithCenterSreen .windows-card {
+    background: rgba(26, 36, 35, 0.95);
+    border-color: rgba(132, 168, 185, 0.2);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-header {
+    border-bottom-color: rgba(132, 168, 185, 0.15);
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-title {
+    color: #E8EEED;
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-close {
+    background: rgba(132, 168, 185, 0.15);
+    color: #84A8B9;
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-close:hover {
+    background: rgba(132, 168, 185, 0.3);
+    color: #E8EEED;
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-body {
+    color: #D8E6E4;
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-footer {
+    border-top-color: rgba(132, 168, 185, 0.15);
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-btn-cancel {
+    background: rgba(132, 168, 185, 0.15);
+    color: #84A8B9;
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-btn-cancel:hover {
+    background: rgba(132, 168, 185, 0.25);
+}
+
+body.night-mode #WindowsCardWithCenterSreen .windows-card-btn-confirm {
+    background: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
+    color: #E8EEED;
+}
