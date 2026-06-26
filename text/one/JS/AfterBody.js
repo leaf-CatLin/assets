@@ -11,6 +11,9 @@ function loadGetHtml() {
     if (baseUrl.endsWith('/')) {
         baseUrl = baseUrl.slice(0, -1);
     }
+    if (baseUrl.endsWith('/#')) {
+        baseUrl = baseUrl.slice(0, -2);
+    }
     const targetUrl = baseUrl + '/GET';
     return fetch(targetUrl)
         .then(res => res.text())
@@ -20,18 +23,19 @@ function loadGetHtml() {
             uiContainer.innerHTML = '';
             const temp = document.createElement('div');
             temp.innerHTML = html;
+
+            const headerInUi = temp.querySelector('#header');
+            if (headerInUi) headerInUi.remove();
+            const footerInUi = temp.querySelector('#footer');
+            if (footerInUi) footerInUi.remove();
+            const uiInUi = temp.querySelector('#ui');
+            if (uiInUi) uiInUi.remove();
+            const scriptsInUi = temp.querySelectorAll('script');
+            scriptsInUi.forEach(s => s.remove());
+
             const arr = Array.from(temp.childNodes);
             arr.forEach(node => {
-                if(node.tagName === 'SCRIPT'){
-                    let s = document.createElement('script');
-                    Array.from(node.attributes).forEach(attr=>{
-                        s.setAttribute(attr.name, attr.value);
-                    });
-                    s.textContent = node.textContent;
-                    uiContainer.appendChild(s);
-                }else{
-                    uiContainer.appendChild(node);
-                }
+                uiContainer.appendChild(node);
             });
         })
         .catch(err => {
