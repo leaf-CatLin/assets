@@ -171,31 +171,30 @@ startTimeCheck();
 function initSettingMenu() {
     const settingBtn = document.getElementById('settingBtn');
     const settingDropdown = document.getElementById('settingDropdown');
-    const themeDay = document.getElementById('themeDay');
-    const themeNight = document.getElementById('themeNight');
-    const themeDefault = document.getElementById('themeDefault');
+    const settingItems = document.querySelectorAll('.setting-dropdown-item');
 
     if (!settingBtn || !settingDropdown) return;
 
-    function updateCheckboxState() {
+    function updateActiveState() {
+        settingItems.forEach(item => {
+            item.classList.remove('active');
+        });
+
         if (!timeControlEnabled) {
             if (currentTheme === 'day') {
-                themeDay.checked = true;
-                themeNight.checked = false;
-                themeDefault.checked = false;
+                const dayItem = document.querySelector('.setting-dropdown-item[data-value="day"]');
+                if (dayItem) dayItem.classList.add('active');
             } else {
-                themeDay.checked = false;
-                themeNight.checked = true;
-                themeDefault.checked = false;
+                const nightItem = document.querySelector('.setting-dropdown-item[data-value="night"]');
+                if (nightItem) nightItem.classList.add('active');
             }
         } else {
-            themeDay.checked = false;
-            themeNight.checked = false;
-            themeDefault.checked = true;
+            const defaultItem = document.querySelector('.setting-dropdown-item[data-value="default"]');
+            if (defaultItem) defaultItem.classList.add('active');
         }
     }
 
-    updateCheckboxState();
+    updateActiveState();
 
     settingBtn.addEventListener('click', function(e) {
         e.stopPropagation();
@@ -222,32 +221,17 @@ function initSettingMenu() {
         } else if (selected === 'default') {
             setTimeControl(true);
         }
-        updateCheckboxState();
+        updateActiveState();
     }
 
-    if (themeDay) {
-        themeDay.addEventListener('change', function() {
-            if (this.checked) {
-                handleThemeChange('day');
+    settingItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const value = this.getAttribute('data-value');
+            if (value) {
+                handleThemeChange(value);
             }
         });
-    }
-
-    if (themeNight) {
-        themeNight.addEventListener('change', function() {
-            if (this.checked) {
-                handleThemeChange('night');
-            }
-        });
-    }
-
-    if (themeDefault) {
-        themeDefault.addEventListener('change', function() {
-            if (this.checked) {
-                handleThemeChange('default');
-            }
-        });
-    }
+    });
 }
 
 if (document.readyState === 'loading') {

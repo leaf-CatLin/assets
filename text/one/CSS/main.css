@@ -283,16 +283,26 @@ header{
     gap: 8px;
 }
 
+#header .setting-dropdown-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
 #header .setting-dropdown-title {
     font-size: 13px;
     color: #96A9A7;
-    padding: 4px 8px 8px;
+    padding: 4px 10px 8px;
     border-bottom: 1px solid rgba(106, 140, 137, 0.1);
     margin-bottom: 4px;
     letter-spacing: 2px;
+    list-style: none;
 }
 
-#header .setting-checkbox-item {
+#header .setting-dropdown-item {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -304,31 +314,31 @@ header{
     color: #2E4659;
 }
 
-#header .setting-checkbox-item:hover {
+#header .setting-dropdown-item:hover {
     background: rgba(106, 140, 137, 0.1);
 }
 
-#header .setting-checkbox-item input[type="checkbox"] {
-    appearance: none;
-    -webkit-appearance: none;
+#header .setting-dropdown-item.active {
+    background: rgba(106, 140, 137, 0.15);
+}
+
+#header .setting-item-icon {
     width: 18px;
     height: 18px;
     border: 2px solid rgba(106, 140, 137, 0.4);
     border-radius: 4px;
     background: transparent;
-    cursor: pointer;
     position: relative;
     transition: all 0.2s ease;
     flex-shrink: 0;
-    padding: 0;
 }
 
-#header .setting-checkbox-item input[type="checkbox"]:checked {
+#header .setting-dropdown-item.active .setting-item-icon {
     background: linear-gradient(135deg, #6A8C89 0%, #579491 100%);
     border-color: #6A8C89;
 }
 
-#header .setting-checkbox-item input[type="checkbox"]:checked::after {
+#header .setting-dropdown-item.active .setting-item-icon::after {
     content: '';
     position: absolute;
     top: 2px;
@@ -340,8 +350,8 @@ header{
     transform: rotate(45deg);
 }
 
-#header .setting-checkbox-item input[type="checkbox"]:hover {
-    border-color: #6A8C89;
+#header .setting-item-text {
+    flex: 1;
 }
 
 body.night-mode #header {
@@ -416,23 +426,27 @@ body.night-mode #header .setting-dropdown-title {
     border-bottom-color: rgba(132, 168, 185, 0.15);
 }
 
-body.night-mode #header .setting-checkbox-item {
+body.night-mode #header .setting-dropdown-item {
     color: #D8E6E4;
 }
 
-body.night-mode #header .setting-checkbox-item:hover {
+body.night-mode #header .setting-dropdown-item:hover {
     background: rgba(132, 168, 185, 0.15);
 }
 
-body.night-mode #header .setting-checkbox-item input[type="checkbox"] {
+body.night-mode #header .setting-dropdown-item.active {
+    background: rgba(132, 168, 185, 0.2);
+}
+
+body.night-mode #header .setting-item-icon {
     border-color: rgba(132, 168, 185, 0.4);
 }
 
-body.night-mode #header .setting-checkbox-item input[type="checkbox"]:hover {
+body.night-mode #header .setting-dropdown-item:hover .setting-item-icon {
     border-color: #84A8B9;
 }
 
-body.night-mode #header .setting-checkbox-item input[type="checkbox"]:checked {
+body.night-mode #header .setting-dropdown-item.active .setting-item-icon {
     background: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
     border-color: #84A8B9;
 }
