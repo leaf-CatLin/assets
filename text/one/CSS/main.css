@@ -55,6 +55,401 @@ header{
     height: 70px;
 }
 
+#header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 70px;
+    padding: 0 40px;
+    position: relative;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(232, 238, 237, 0.75);
+    border-bottom: 1px solid rgba(106, 140, 137, 0.2);
+    box-shadow: 0 2px 20px rgba(58, 95, 107, 0.08);
+    transition: background 0.5s ease, border-color 0.5s ease, color 0.5s ease;
+}
+
+#header .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+#header h1 {
+    font-size: 28px;
+    font-weight: 400;
+    color: #2E4659;
+    letter-spacing: 4px;
+    transition: color 0.5s ease;
+}
+
+#header .header-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: 0 40px;
+}
+
+#header #search {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(106, 140, 137, 0.25);
+    border-radius: 30px;
+    padding: 6px 18px;
+    width: 100%;
+    max-width: 420px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(58, 95, 107, 0.06);
+}
+
+#header #search:hover {
+    border-color: rgba(106, 140, 137, 0.5);
+    box-shadow: 0 4px 16px rgba(58, 95, 107, 0.1);
+    background: rgba(255, 255, 255, 0.85);
+}
+
+#header #search:focus-within {
+    border-color: #6A8C89;
+    box-shadow: 0 4px 20px rgba(106, 140, 137, 0.2);
+    background: rgba(255, 255, 255, 0.95);
+}
+
+#header #search label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+#header #search_input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    color: #1A2423;
+    padding: 6px 0;
+    transition: color 0.5s ease;
+}
+
+#header #search_input::placeholder {
+    color: #96A9A7;
+}
+
+#header #search_button {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#header #search_Button_ICON {
+    width: 20px;
+    height: 20px;
+}
+
+#header .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+#header .header-right ul {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+}
+
+#header .header-right li {
+    list-style: none;
+}
+
+#header .header-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: #2E4659;
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.5s ease;
+}
+
+#header .header-btn:hover {
+    color: #579491;
+}
+
+#header .header-btn i {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(106, 140, 137, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: #579491;
+    transition: all 0.3s ease;
+    font-style: normal;
+}
+
+#header .header-btn:hover i {
+    background: rgba(106, 140, 137, 0.3);
+    transform: scale(1.08);
+}
+
+#header #UserInfo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: #2E4659;
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.5s ease;
+    text-decoration: none;
+}
+
+#header #UserInfo:hover {
+    color: #6A8C89;
+}
+
+#header .user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #E8EEED;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+#header #UserInfo:hover .user-avatar {
+    transform: scale(1.08);
+    box-shadow: 0 4px 12px rgba(106, 140, 137, 0.3);
+}
+
+#header .header-setting {
+    position: relative;
+}
+
+#header .setting-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 180px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(106, 140, 137, 0.2);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(58, 95, 107, 0.15);
+    padding: 12px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: all 0.25s ease;
+    z-index: 200;
+}
+
+#header .header-setting.active .setting-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+#header .setting-dropdown-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#header .setting-dropdown-title {
+    font-size: 13px;
+    color: #96A9A7;
+    padding: 4px 8px 8px;
+    border-bottom: 1px solid rgba(106, 140, 137, 0.1);
+    margin-bottom: 4px;
+    letter-spacing: 2px;
+}
+
+#header .setting-checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    font-size: 15px;
+    color: #2E4659;
+}
+
+#header .setting-checkbox-item:hover {
+    background: rgba(106, 140, 137, 0.1);
+}
+
+#header .setting-checkbox-item input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(106, 140, 137, 0.4);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+#header .setting-checkbox-item input[type="checkbox"]:checked {
+    background: linear-gradient(135deg, #6A8C89 0%, #579491 100%);
+    border-color: #6A8C89;
+}
+
+#header .setting-checkbox-item input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    width: 4px;
+    height: 8px;
+    border: solid #E8EEED;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+#header .setting-checkbox-item input[type="checkbox"]:hover {
+    border-color: #6A8C89;
+}
+
+body.night-mode #header {
+    background: rgba(46, 70, 89, 0.75);
+    border-bottom-color: rgba(132, 168, 185, 0.15);
+}
+
+body.night-mode #header h1 {
+    color: #E8EEED;
+}
+
+body.night-mode #header #search {
+    background: rgba(26, 36, 35, 0.6);
+    border-color: rgba(132, 168, 185, 0.25);
+}
+
+body.night-mode #header #search:hover {
+    border-color: rgba(132, 168, 185, 0.5);
+    background: rgba(26, 36, 35, 0.8);
+}
+
+body.night-mode #header #search:focus-within {
+    border-color: #84A8B9;
+    background: rgba(26, 36, 35, 0.9);
+}
+
+body.night-mode #header #search_input {
+    color: #E8EEED;
+}
+
+body.night-mode #header #search_input::placeholder {
+    color: #84A8B9;
+}
+
+body.night-mode #header #search_Button_ICON {
+    filter: brightness(0) invert(1);
+}
+
+body.night-mode #header .header-btn {
+    color: #D8E6E4;
+}
+
+body.night-mode #header .header-btn:hover {
+    color: #B4D2D8;
+}
+
+body.night-mode #header .header-btn i {
+    background: rgba(132, 168, 185, 0.2);
+    color: #B4D2D8;
+}
+
+body.night-mode #header .header-btn:hover i {
+    background: rgba(132, 168, 185, 0.4);
+}
+
+body.night-mode #header #UserInfo {
+    color: #D8E6E4;
+}
+
+body.night-mode #header #UserInfo:hover {
+    color: #B4D2D8;
+}
+
+body.night-mode #header .setting-dropdown {
+    background: rgba(26, 36, 35, 0.95);
+    border-color: rgba(132, 168, 185, 0.2);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+body.night-mode #header .setting-dropdown-title {
+    color: #84A8B9;
+    border-bottom-color: rgba(132, 168, 185, 0.15);
+}
+
+body.night-mode #header .setting-checkbox-item {
+    color: #D8E6E4;
+}
+
+body.night-mode #header .setting-checkbox-item:hover {
+    background: rgba(132, 168, 185, 0.15);
+}
+
+body.night-mode #header .setting-checkbox-item input[type="checkbox"] {
+    border-color: rgba(132, 168, 185, 0.4);
+}
+
+body.night-mode #header .setting-checkbox-item input[type="checkbox"]:hover {
+    border-color: #84A8B9;
+}
+
+body.night-mode #header .setting-checkbox-item input[type="checkbox"]:checked {
+    background: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
+    border-color: #84A8B9;
+}
+
+@media (max-width: 900px) {
+    #header {
+        padding: 0 20px;
+    }
+    #header .header-center {
+        display: none;
+    }
+    #header h1 {
+        font-size: 22px;
+        letter-spacing: 2px;
+    }
+}
+
 #footer{
     width: 100%;
     height: 180px;
