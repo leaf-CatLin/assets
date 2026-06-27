@@ -567,7 +567,26 @@ body.night-mode #header #search_Button_ICON {
     margin-top: 30px;
     position: absolute;
     bottom: 0;
+    left: 0;
     transition: background 0.5s ease, color 0.5s ease;
+}
+
+/* 页脚占位容器，防止内容被页脚遮挡 */
+#footer-spacer {
+    width: 100%;
+    height: 210px;
+    display: block;
+}
+
+/* 小屏幕footer适配 */
+@media (max-width: 360px) {
+    #footer-spacer {
+        height: 160px;
+    }
+    #footer {
+        height: 130px;
+        font-size: 12px;
+    }
 }
 
 dd {
