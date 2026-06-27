@@ -906,3 +906,8 @@ input {
     white-space: normal;
     letter-spacing: 1px;
 }
+
+
+#WindowsCardWithCenterSreenText{
+    white-space: nowrap;
+}
