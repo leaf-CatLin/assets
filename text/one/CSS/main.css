@@ -697,9 +697,11 @@ input {
 /* 弹窗关闭按钮定位 */
 #WindowsCardWithCenterSreen .windows-card-close {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 20px;
+    right: 20px;
     z-index: 2;
+    width: 30px;
+    height: 30px;
 }
 
 /* ===== 弹窗外框暗色模式 ===== */
