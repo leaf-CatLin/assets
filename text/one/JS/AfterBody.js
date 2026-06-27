@@ -269,6 +269,17 @@ function ShowOrhidenWindowsCardWithCenterSreen(A){
     }
 }
 
+if (WindowsCardWithCenterSreen) {
+    WindowsCardWithCenterSreen.addEventListener('click', function(e) {
+        if (e.target === WindowsCardWithCenterSreen || e.target === WindowsCardWithCenterSreen.querySelector('.windows-card-close')) {
+            return;
+        }
+        if (!WindowsCardWithCenterSreen.querySelector('.windows-card').contains(e.target)) {
+            ShowOrhidenWindowsCardWithCenterSreen(0);
+        }
+    });
+}
+
 function UpdataWindowsCardWithCenterSreen(HTML){
     ShowOrhidenWindowsCardWithCenterSreen(1)
     WindowsCardWithCenterSreenText.innerHTML = HTML;
