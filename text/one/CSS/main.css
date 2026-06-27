@@ -1,4 +1,91 @@
 @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
+:root{
+    --color-text-primary: #1A2423;
+    --color-text-secondary: #2E4659;
+    --color-text-tertiary: #96A9A7;
+    --color-text-light: #E8EEED;
+    --color-text-muted: #D8E6E4;
+    --color-text-accent: #579491;
+    --color-text-accent-light: #B4D2D8;
+    --color-text-accent-muted: #84A8B9;
+
+    --color-bg-body: #D8E6E4;
+    --color-bg-header: rgba(232, 238, 237, 0.75);
+    --color-bg-footer: #6A8C89;
+    --color-bg-search: rgba(255, 255, 255, 0.6);
+    --color-bg-search-hover: rgba(255, 255, 255, 0.85);
+    --color-bg-search-focus: rgba(255, 255, 255, 0.95);
+    --color-bg-dropdown: rgba(255, 255, 255, 0.95);
+    --color-bg-icon: rgba(106, 140, 137, 0.15);
+    --color-bg-icon-hover: rgba(106, 140, 137, 0.3);
+    --color-bg-item-hover: rgba(106, 140, 137, 0.1);
+    --color-bg-item-active: rgba(106, 140, 137, 0.15);
+    --color-bg-avatar: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
+    --color-bg-checkbox-active: linear-gradient(135deg, #6A8C89 0%, #579491 100%);
+    --color-bg-card: rgba(255, 255, 255, 0.95);
+    --color-bg-mask: rgba(0, 0, 0, 0.4);
+    --color-bg-autofill: #fff;
+
+    --color-border-primary: rgba(106, 140, 137, 0.2);
+    --color-border-search: rgba(106, 140, 137, 0.25);
+    --color-border-search-hover: rgba(106, 140, 137, 0.5);
+    --color-border-focus: #6A8C89;
+    --color-border-divider: rgba(106, 140, 137, 0.1);
+    --color-border-checkbox: rgba(106, 140, 137, 0.4);
+    --color-border-card: rgba(106, 140, 137, 0.2);
+
+    --color-shadow-header: rgba(58, 95, 107, 0.08);
+    --color-shadow-search: rgba(58, 95, 107, 0.06);
+    --color-shadow-search-hover: rgba(58, 95, 107, 0.1);
+    --color-shadow-search-focus: rgba(106, 140, 137, 0.2);
+    --color-shadow-avatar: rgba(106, 140, 137, 0.3);
+    --color-shadow-dropdown: rgba(58, 95, 107, 0.15);
+    --color-shadow-card: rgba(58, 95, 107, 0.2);
+    --color-shadow-qr: rgba(0,0,0,0.2);
+
+    --color-primary: #6A8C89;
+    --color-secondary: #579491;
+}
+
+body.night-mode {
+    --color-text-primary: #E8EEED;
+    --color-text-secondary: #D8E6E4;
+    --color-text-tertiary: #84A8B9;
+    --color-text-light: #B4D2D8;
+    --color-text-muted: #B4D2D8;
+    --color-text-accent: #B4D2D8;
+    --color-text-accent-light: #B4D2D8;
+    --color-text-accent-muted: #84A8B9;
+
+    --color-bg-body: #325a64;
+    --color-bg-header: rgba(46, 70, 89, 0.75);
+    --color-bg-footer: #2E4659;
+    --color-bg-search: rgba(26, 36, 35, 0.6);
+    --color-bg-search-hover: rgba(26, 36, 35, 0.8);
+    --color-bg-search-focus: rgba(26, 36, 35, 0.9);
+    --color-bg-dropdown: rgba(26, 36, 35, 0.95);
+    --color-bg-icon: rgba(132, 168, 185, 0.2);
+    --color-bg-icon-hover: rgba(132, 168, 185, 0.4);
+    --color-bg-item-hover: rgba(132, 168, 185, 0.15);
+    --color-bg-item-active: rgba(132, 168, 185, 0.2);
+    --color-bg-checkbox-active: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
+    --color-bg-card: rgba(26, 36, 35, 0.95);
+
+    --color-border-primary: rgba(132, 168, 185, 0.15);
+    --color-border-search: rgba(132, 168, 185, 0.25);
+    --color-border-search-hover: rgba(132, 168, 185, 0.5);
+    --color-border-focus: #84A8B9;
+    --color-border-divider: rgba(132, 168, 185, 0.15);
+    --color-border-checkbox: rgba(132, 168, 185, 0.4);
+    --color-border-card: rgba(132, 168, 185, 0.2);
+
+    --color-shadow-header: rgba(0, 0, 0, 0.1);
+    --color-shadow-dropdown: rgba(0, 0, 0, 0.3);
+    --color-shadow-card: rgba(0, 0, 0, 0.4);
+}
+
+
 @font-face {
     font-family: 'OriginalHandWrite';
     src: url('https://assets.crazying-dev.top/font/CEFFontsCJK.woff2') format('woff2'),url('https://ciallovo.top/assets/fonts/CEFFontsCJK.woff2') format('woff2'), url('https://cdn.bootcdn.net/ajax/libs/webfont/1.6.28/fonts/ma-shan-zheng.woff2') format('woff2');
@@ -11,13 +98,14 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    color: inherit;
+    color: var(--color-text-primary);
 }
 body {
     min-height: 100vh;
     position: relative;
-    background: transparent;
+    background: var(--color-bg-body);
     min-width: 630px;
+    transition: background 0.5s ease, color 0.5s ease;
 }
 @media (min-width: 1000px) {
     body {
@@ -28,7 +116,7 @@ html,body{
     -webkit-box-sizing: border-box;
     box-sizing: border-box;
     line-height: 1;
-    color: var(--text1);
+    color: var(--color-text-primary);
     -ms-touch-action: manipulation;
     touch-action: manipulation;
     -webkit-text-size-adjust: none;
@@ -43,7 +131,7 @@ html,body{
 }
 @media(max-resolution: 1dppx),(-webkit-max-device-pixel-ratio:1) {
     html,body {
-        font-family: 'OriginalHandWrite', 'Ma Shan Zheng', cursive, -apple-system,BlinkMacSystemFont,Helvetica Neue,Helvetica,Arial,PingFang SC,Hiragino Sans GB,Microsoft YaHei,sans-serif !important; /* 改了亿点点 */
+        font-family: 'OriginalHandWrite', 'Ma Shan Zheng', cursive, -apple-system,BlinkMacSystemFont,Helvetica Neue,Helvetica,Arial,PingFang SC,Hiragino Sans GB,Microsoft YaHei,sans-serif !important;
     }
 }
 
@@ -66,9 +154,9 @@ header{
     z-index: 100;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    background: rgba(232, 238, 237, 0.75);
-    border-bottom: 1px solid rgba(106, 140, 137, 0.2);
-    box-shadow: 0 2px 20px rgba(58, 95, 107, 0.08);
+    background: var(--color-bg-header);
+    border-bottom: 1px solid var(--color-border-primary);
+    box-shadow: 0 2px 20px var(--color-shadow-header);
     transition: background 0.5s ease, border-color 0.5s ease, color 0.5s ease;
 }
 
@@ -82,7 +170,7 @@ header{
 #header h1 {
     font-size: 28px;
     font-weight: 400;
-    color: #2E4659;
+    color: var(--color-text-secondary);
     letter-spacing: 4px;
     transition: color 0.5s ease;
 }
@@ -97,26 +185,26 @@ header{
 #header #search {
     display: flex;
     align-items: center;
-    background: rgba(255, 255, 255, 0.6);
-    border: 1px solid rgba(106, 140, 137, 0.25);
+    background: var(--color-bg-search);
+    border: 1px solid var(--color-border-search);
     border-radius: 30px;
     padding: 6px 18px;
     width: 100%;
     max-width: 420px;
     transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(58, 95, 107, 0.06);
+    box-shadow: 0 2px 8px var(--color-shadow-search);
 }
 
 #header #search:hover {
-    border-color: rgba(106, 140, 137, 0.5);
-    box-shadow: 0 4px 16px rgba(58, 95, 107, 0.1);
-    background: rgba(255, 255, 255, 0.85);
+    border-color: var(--color-border-search-hover);
+    box-shadow: 0 4px 16px var(--color-shadow-search-hover);
+    background: var(--color-bg-search-hover);
 }
 
 #header #search:focus-within {
-    border-color: #6A8C89;
-    box-shadow: 0 4px 20px rgba(106, 140, 137, 0.2);
-    background: rgba(255, 255, 255, 0.95);
+    border-color: var(--color-border-focus);
+    box-shadow: 0 4px 20px var(--color-shadow-search-focus);
+    background: var(--color-bg-search-focus);
 }
 
 #header #search label {
@@ -131,13 +219,13 @@ header{
     border: none;
     outline: none;
     font-size: 15px;
-    color: #1A2423;
+    color: var(--color-text-primary);
     padding: 6px 0;
     transition: color 0.5s ease;
 }
 
 #header #search_input::placeholder {
-    color: #96A9A7;
+    color: var(--color-text-tertiary);
 }
 
 #header #search_button {
@@ -155,6 +243,10 @@ header{
 #header #search_Button_ICON {
     width: 20px;
     height: 20px;
+}
+
+body.night-mode #header #search_Button_ICON {
+    filter: brightness(0) invert(1);
 }
 
 #header .header-right {
@@ -183,32 +275,32 @@ header{
     padding: 0;
     background: transparent;
     border: none;
-    color: #2E4659;
+    color: var(--color-text-secondary);
     font-size: 15px;
     cursor: pointer;
     transition: color 0.5s ease;
 }
 
 #header .header-btn:hover {
-    color: #579491;
+    color: var(--color-text-accent);
 }
 
 #header .header-btn i {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: rgba(106, 140, 137, 0.15);
+    background: var(--color-bg-icon);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 15px;
-    color: #579491;
+    color: var(--color-text-accent);
     transition: all 0.3s ease;
     font-style: normal;
 }
 
 #header .header-btn:hover i {
-    background: rgba(106, 140, 137, 0.3);
+    background: var(--color-bg-icon-hover);
     transform: scale(1.08);
 }
 
@@ -219,7 +311,7 @@ header{
     padding: 0;
     background: transparent;
     border: none;
-    color: #2E4659;
+    color: var(--color-text-secondary);
     font-size: 15px;
     cursor: pointer;
     transition: color 0.5s ease;
@@ -227,25 +319,25 @@ header{
 }
 
 #header #UserInfo:hover {
-    color: #6A8C89;
+    color: var(--color-primary);
 }
 
 #header .user-avatar {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
+    background: var(--color-bg-avatar);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #E8EEED;
+    color: var(--color-text-light);
     font-size: 14px;
     transition: all 0.3s ease;
 }
 
 #header #UserInfo:hover .user-avatar {
     transform: scale(1.08);
-    box-shadow: 0 4px 12px rgba(106, 140, 137, 0.3);
+    box-shadow: 0 4px 12px var(--color-shadow-avatar);
 }
 
 #header .header-setting {
@@ -257,12 +349,12 @@ header{
     top: calc(100% + 10px);
     right: 0;
     min-width: 180px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--color-bg-dropdown);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(106, 140, 137, 0.2);
+    border: 1px solid var(--color-border-primary);
     border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(58, 95, 107, 0.15);
+    box-shadow: 0 8px 24px var(--color-shadow-dropdown);
     padding: 12px;
     opacity: 0;
     visibility: hidden;
@@ -294,9 +386,9 @@ header{
 
 #header .setting-dropdown-title {
     font-size: 13px;
-    color: #96A9A7;
+    color: var(--color-text-tertiary);
     padding: 4px 10px 8px;
-    border-bottom: 1px solid rgba(106, 140, 137, 0.1);
+    border-bottom: 1px solid var(--color-border-divider);
     margin-bottom: 4px;
     letter-spacing: 2px;
     list-style: none;
@@ -311,21 +403,21 @@ header{
     cursor: pointer;
     transition: background 0.2s ease;
     font-size: 15px;
-    color: #2E4659;
+    color: var(--color-text-secondary);
 }
 
 #header .setting-dropdown-item:hover {
-    background: rgba(106, 140, 137, 0.1);
+    background: var(--color-bg-item-hover);
 }
 
 #header .setting-dropdown-item.active {
-    background: rgba(106, 140, 137, 0.15);
+    background: var(--color-bg-item-active);
 }
 
 #header .setting-item-icon {
     width: 18px;
     height: 18px;
-    border: 2px solid rgba(106, 140, 137, 0.4);
+    border: 2px solid var(--color-border-checkbox);
     border-radius: 4px;
     background: transparent;
     position: relative;
@@ -334,8 +426,8 @@ header{
 }
 
 #header .setting-dropdown-item.active .setting-item-icon {
-    background: linear-gradient(135deg, #6A8C89 0%, #579491 100%);
-    border-color: #6A8C89;
+    background: var(--color-bg-checkbox-active);
+    border-color: var(--color-border-focus);
 }
 
 #header .setting-dropdown-item.active .setting-item-icon::after {
@@ -345,7 +437,7 @@ header{
     left: 5px;
     width: 4px;
     height: 8px;
-    border: solid #E8EEED;
+    border: solid var(--color-text-light);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
 }
@@ -354,101 +446,8 @@ header{
     flex: 1;
 }
 
-body.night-mode #header {
-    background: rgba(46, 70, 89, 0.75);
-    border-bottom-color: rgba(132, 168, 185, 0.15);
-}
-
-body.night-mode #header h1 {
-    color: #E8EEED;
-}
-
-body.night-mode #header #search {
-    background: rgba(26, 36, 35, 0.6);
-    border-color: rgba(132, 168, 185, 0.25);
-}
-
-body.night-mode #header #search:hover {
-    border-color: rgba(132, 168, 185, 0.5);
-    background: rgba(26, 36, 35, 0.8);
-}
-
-body.night-mode #header #search:focus-within {
-    border-color: #84A8B9;
-    background: rgba(26, 36, 35, 0.9);
-}
-
-body.night-mode #header #search_input {
-    color: #E8EEED;
-}
-
-body.night-mode #header #search_input::placeholder {
-    color: #84A8B9;
-}
-
-body.night-mode #header #search_Button_ICON {
-    filter: brightness(0) invert(1);
-}
-
-body.night-mode #header .header-btn {
-    color: #D8E6E4;
-}
-
-body.night-mode #header .header-btn:hover {
-    color: #B4D2D8;
-}
-
-body.night-mode #header .header-btn i {
-    background: rgba(132, 168, 185, 0.2);
-    color: #B4D2D8;
-}
-
-body.night-mode #header .header-btn:hover i {
-    background: rgba(132, 168, 185, 0.4);
-}
-
-body.night-mode #header #UserInfo {
-    color: #D8E6E4;
-}
-
-body.night-mode #header #UserInfo:hover {
-    color: #B4D2D8;
-}
-
-body.night-mode #header .setting-dropdown {
-    background: rgba(26, 36, 35, 0.95);
-    border-color: rgba(132, 168, 185, 0.2);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-}
-
-body.night-mode #header .setting-dropdown-title {
-    color: #84A8B9;
-    border-bottom-color: rgba(132, 168, 185, 0.15);
-}
-
-body.night-mode #header .setting-dropdown-item {
-    color: #D8E6E4;
-}
-
-body.night-mode #header .setting-dropdown-item:hover {
-    background: rgba(132, 168, 185, 0.15);
-}
-
-body.night-mode #header .setting-dropdown-item.active {
-    background: rgba(132, 168, 185, 0.2);
-}
-
-body.night-mode #header .setting-item-icon {
-    border-color: rgba(132, 168, 185, 0.4);
-}
-
-body.night-mode #header .setting-dropdown-item:hover .setting-item-icon {
-    border-color: #84A8B9;
-}
-
-body.night-mode #header .setting-dropdown-item.active .setting-item-icon {
-    background: linear-gradient(135deg, #84A8B9 0%, #6A8C89 100%);
-    border-color: #84A8B9;
+#header .setting-dropdown-item:hover .setting-item-icon {
+    border-color: var(--color-border-focus);
 }
 
 @media (max-width: 900px) {
@@ -467,20 +466,15 @@ body.night-mode #header .setting-dropdown-item.active .setting-item-icon {
 #footer{
     width: 100%;
     height: 180px;
-    background: #6A8C89;
+    background: var(--color-bg-footer);
     text-align: center;
     padding: 20px 0;
-    color: #E8EEED;
+    color: var(--color-text-light);
     font-size: 14px;
     margin-top: 30px;
     position: absolute;
     bottom: 0;
     transition: background 0.5s ease, color 0.5s ease;
-}
-
-body.night-mode #footer {
-    background: #2E4659;
-    color: #B4D2D8;
 }
 
 dd {
@@ -497,7 +491,6 @@ ul {
 }
 button{
     background: rgba(0,0,0,0);
-    /*font-size: 16px;*/
     outline: 0;
     border: none;
     font-size: inherit;
@@ -548,7 +541,6 @@ h6{
 }
 
 svg,img {
-    /*display: block;*/
     object-fit: cover;
     min-width: 1px;
     min-height: 1px;
@@ -583,7 +575,7 @@ select {
     font-family: inherit;
 }
 p {
-    white-space: nowrap;   /* 禁止换行 */
+    white-space: nowrap;
     font-weight: 400;
 }
 
@@ -595,8 +587,8 @@ input[type=button],input[type=reset],input[type=submit] {
 }
 
 input:-webkit-autofill {
-    -webkit-box-shadow: 0 0 0 100px #fff inset;
-    box-shadow: 0 0 0 100px #fff inset
+    -webkit-box-shadow: 0 0 0 100px var(--color-bg-autofill) inset;
+    box-shadow: 0 0 0 100px var(--color-bg-autofill) inset
 }
 input {
     outline: 0;
@@ -605,7 +597,7 @@ input {
     font-family: inherit
 }
 #CopyRight{
-    font-family: -apple-system, BlinkMacSystemFont,'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;"
+    font-family: -apple-system, BlinkMacSystemFont,'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
 }
 .qr-hover-wrap {
     position: relative;
@@ -621,7 +613,7 @@ input {
     width: 180px;
     height: 180px;
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    box-shadow: 0 4px 12px var(--color-shadow-qr);
     z-index: 100;
     pointer-events: none;
 }
@@ -666,7 +658,7 @@ input {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.4);
+    background: var(--color-bg-mask);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
 }
@@ -678,12 +670,12 @@ input {
     min-width: 360px;
     max-width: 600px;
     width: 90%;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--color-bg-card);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(106, 140, 137, 0.2);
+    border: 1px solid var(--color-border-card);
     border-radius: 16px;
-    box-shadow: 0 16px 48px rgba(58, 95, 107, 0.2);
+    box-shadow: 0 16px 48px var(--color-shadow-card);
     overflow: hidden;
     padding: 20px;
     transform: scale(0.9) translateY(20px);
@@ -702,11 +694,5 @@ input {
     z-index: 2;
     width: 30px;
     height: 30px;
-}
-
-/* ===== 弹窗外框暗色模式 ===== */
-body.night-mode #WindowsCardWithCenterSreen .windows-card {
-    background: rgba(26, 36, 35, 0.95);
-    border-color: rgba(132, 168, 185, 0.2);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+    background: inherit;
 }

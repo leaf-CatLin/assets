@@ -56,10 +56,6 @@ function loadGetHtml() {
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
-if (body) {
-    body.style.transition = 'background 0.5s ease, color 0.5s ease';
-}
-
 function GetHours(){
     return new Date().getHours()
 }
@@ -77,15 +73,11 @@ function applyTheme(theme) {
     if (theme === 'day') {
         if (body) {
             body.classList.remove('night-mode');
-            body.style.background = "#D8E6E4"
-            body.style.color = "#1A2423"
         }
         currentTheme = 'day';
     } else {
         if (body) {
             body.classList.add('night-mode');
-            body.style.backgroundColor = "#325a64"
-            body.style.color = "#E8EEED"
         }
         currentTheme = 'night';
     }
