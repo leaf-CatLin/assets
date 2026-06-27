@@ -104,12 +104,12 @@ body {
     min-height: 100vh;
     position: relative;
     background: var(--color-bg-body);
-    min-width: 630px;
+    min-width: 320px;
     transition: background 0.5s ease, color 0.5s ease;
 }
 @media (min-width: 1000px) {
     body {
-        min-width: 1200px;
+        min-width: 1000px;
     }
 }
 html,body{
@@ -455,11 +455,104 @@ body.night-mode #header #search_Button_ICON {
         padding: 0 20px;
     }
     #header .header-center {
-        display: none;
+        flex: 0 0 auto;
+    }
+    #header #search {
+        max-width: 280px;
+        padding: 5px 14px;
     }
     #header h1 {
         font-size: 22px;
         letter-spacing: 2px;
+    }
+}
+
+@media (max-width: 700px) {
+    #header #search {
+        max-width: 180px;
+        padding: 4px 12px;
+    }
+    #header #search_input {
+        font-size: 13px;
+    }
+    #header .header-btn span {
+        display: none;
+    }
+    #header .header-right li:not(.header-setting) {
+        display: none;
+    }
+}
+
+@media (max-width: 500px) {
+    #header {
+        padding: 0 12px;
+    }
+    #header #search {
+        max-width: 120px;
+        padding: 4px 10px;
+    }
+    #header #search_input {
+        font-size: 12px;
+    }
+    #header #search_Button_ICON {
+        width: 16px;
+        height: 16px;
+    }
+    #header h1 {
+        font-size: 18px;
+        letter-spacing: 1px;
+    }
+}
+
+/* 小屏设备竖屏显示 */
+@media (max-width: 480px) and (orientation: portrait) {
+    #header {
+        height: 60px;
+        padding: 0 10px;
+    }
+    #header h1 {
+        font-size: 16px;
+        letter-spacing: 1px;
+    }
+    #header .header-btn i {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
+    #header .user-avatar {
+        width: 28px;
+        height: 28px;
+    }
+    .privacy-page {
+        margin: 20px auto;
+    }
+    .privacy-header {
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+    }
+    .privacy-header h2 {
+        font-size: 24px;
+        letter-spacing: 3px;
+    }
+    .privacy-section {
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+    .privacy-section h3 {
+        font-size: 16px;
+    }
+    .privacy-section p {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 360px) {
+    #header #search {
+        max-width: 90px;
+        padding: 3px 8px;
+    }
+    #header #search_input {
+        font-size: 11px;
     }
 }
 
@@ -695,4 +788,102 @@ input {
     width: 30px;
     height: 30px;
     background: inherit;
+}
+
+/* ===== 隐私政策页面样式 ===== */
+.privacy-page {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.privacy-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid var(--color-border-divider);
+}
+
+.privacy-header h2 {
+    font-size: 32px;
+    color: var(--color-text-secondary);
+    letter-spacing: 6px;
+    margin-bottom: 16px;
+    transition: color 0.5s ease;
+}
+
+.privacy-intro {
+    font-size: 15px;
+    color: var(--color-text-tertiary);
+    line-height: 1.8;
+    white-space: normal;
+}
+
+.privacy-section {
+    margin-bottom: 32px;
+    padding: 24px;
+    background: var(--color-bg-card);
+    border-radius: 16px;
+    border: 1px solid var(--color-border-card);
+    box-shadow: 0 4px 16px var(--color-shadow-card);
+    transition: all 0.3s ease;
+}
+
+.privacy-section:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px var(--color-shadow-card);
+}
+
+.privacy-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+    color: var(--color-text-secondary);
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+    transition: color 0.5s ease;
+}
+
+.section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--color-bg-checkbox-active);
+    color: var(--color-text-light);
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.privacy-section p {
+    font-size: 15px;
+    color: var(--color-text-primary);
+    line-height: 1.9;
+    white-space: normal;
+    transition: color 0.5s ease;
+}
+
+.contact-email {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: var(--color-bg-item-hover);
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.privacy-footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border-divider);
+}
+
+.privacy-footer p {
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+    white-space: normal;
+    letter-spacing: 1px;
 }
