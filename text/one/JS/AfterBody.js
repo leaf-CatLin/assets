@@ -7,46 +7,7 @@ let timeControlEnabled = true
 let currentTheme = 'day'
 let timeCheckInterval = null
 
-// 全局劫持原生 fetch，不改变外部调用语法
-const originalFetch = window.fetch;
 
-window.fetch = async function (resource, init) {
-    try {
-        // 优先执行原生 fetch
-        return await originalFetch(resource, init);
-    } catch (fetchError) {
-        // fetch 网络失败（TLS 握手中断等底层错误），降级 XHR
-        return new Promise((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-            const url = resource instanceof Request ? resource.url : resource;
-            const method = init?.method ?? "GET";
-
-            xhr.open(method, url);
-
-            // 复制 headers
-            if (init?.headers) {
-                const headers = new Headers(init.headers);
-                headers.forEach((v, k) => xhr.setRequestHeader(k, v));
-            }
-
-            xhr.onload = () => {
-                // 模拟标准 Response 对象，保证下游代码无需改动
-                const response = new Response(xhr.responseText, {
-                    status: xhr.status,
-                    statusText: xhr.statusText,
-                    headers: new Headers(xhr.getAllResponseHeaders())
-                });
-                resolve(response);
-            };
-
-            xhr.onerror = () => reject(fetchError);
-
-            // 请求体处理
-            let body = init?.body;
-            xhr.send(body);
-        });
-    }
-};
 
 function getCookie(name) {
     const value = `; ${document.cookie}`;
