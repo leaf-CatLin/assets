@@ -908,6 +908,7 @@ input {
 }
 
 
-#WindowsCardWithCenterSreenText{
+#Easter-Egg_Text{
     white-space: nowrap;
+    color: var(--color-text-primary);
 }
