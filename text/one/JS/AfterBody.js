@@ -269,16 +269,19 @@ function ShowOrhidenWindowsCardWithCenterSreen(A){
     }
 }
 
-if (WindowsCardWithCenterSreen) {
-    WindowsCardWithCenterSreen.addEventListener('click', function(e) {
-        if (e.target === WindowsCardWithCenterSreen || e.target === WindowsCardWithCenterSreen.querySelector('.windows-card-close')) {
-            return;
-        }
-        if (!WindowsCardWithCenterSreen.querySelector('.windows-card').contains(e.target)) {
-            ShowOrhidenWindowsCardWithCenterSreen(0);
-        }
-    });
-}
+document.addEventListener('click', function(e) {
+    if (!WindowsCardWithCenterSreen) return;
+    if (!WindowsCardWithCenterSreen.classList.contains('active')) return;
+
+    const card = WindowsCardWithCenterSreen.querySelector('.windows-card');
+    const closeBtn = WindowsCardWithCenterSreen.querySelector('.windows-card-close');
+
+    if (card && closeBtn &&
+        !card.contains(e.target) &&
+        e.target !== closeBtn) {
+        ShowOrhidenWindowsCardWithCenterSreen(0);
+    }
+});
 
 function UpdataWindowsCardWithCenterSreen(HTML){
     ShowOrhidenWindowsCardWithCenterSreen(1)
