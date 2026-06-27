@@ -298,10 +298,10 @@ function Easter_Egg(){
             console.log(`Get The Easter Egg With ${Easter_Egg_ID}`)
             UpdataWindowsCardWithCenterSreen(`
 <div style="text-align:center;padding:16px 0;">
-    <div style="font-size:12px;letter-spacing:3px;color:var(--text2,#96A9A7);margin-bottom:8px;">Easter Egg #${Easter_Egg_ID}</div>
-    <div id="Easter-Egg-Name" style="font-size:22px;color:#2E4659;letter-spacing:2px;margin-bottom:16px;">${Easter_Egg_Name}</div>
-    <div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,#6A8C89,transparent);margin:0 auto 16px;"></div>
-    <div id="Easter-Egg_Text" style="font-size:15px;line-height:1.8;color:#1A2423;">${Easter_Egg_Text}</div>
+    <div style="font-size:12px;letter-spacing:3px;color:var(--color-text-tertiary);margin-bottom:8px;">Easter Egg #${Easter_Egg_ID}</div>
+    <div id="Easter-Egg-Name" style="font-size:22px;color:var(--color-text-secondary);letter-spacing:2px;margin-bottom:16px;">${Easter_Egg_Name}</div>
+    <div style="width:40px;height:2px;background:linear-gradient(90deg,transparent,var(--color-primary),transparent);margin:0 auto 16px;"></div>
+    <div id="Easter-Egg_Text" style="font-size:15px;line-height:1.8;color:var(--color-text-primary);">${Easter_Egg_Text}</div>
 </div>
 `)
         }
