@@ -56,8 +56,6 @@ function loadGetHtml() {
 }
 
 
-document.getElementById('year').textContent = new Date().getFullYear();
-
 function GetHours(){
     return new Date().getHours()
 }
