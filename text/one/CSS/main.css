@@ -1063,17 +1063,12 @@ input {
     }
 }
 
-/* 旧样式保留（兼容） */
-#LuoXiaoHeiWIKI{
-
-}
 #WIKIForIcon{
     width: 15px;
     height: 15px;
 }
 
-#WIKIWithGuanFangBarkground,
-#WIKIWithPersonalBarkground{
+.WIKIWithBarkground{
     width: 100%;
     object-fit: cover;
 }
