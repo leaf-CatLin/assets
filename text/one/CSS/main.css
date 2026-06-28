@@ -921,7 +921,10 @@ input {
     height: 15px;
 }
 
-
+#WIKIWithGuanFangBarkground{
+    width: 100%;
+    opacity: 0.3;
+}
 
 
 
