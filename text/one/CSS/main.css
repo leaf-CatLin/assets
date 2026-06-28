@@ -475,10 +475,11 @@ body.night-mode #header #search_Button_ICON {
     #header #search_input {
         font-size: 13px;
     }
+    /* 按钮文字隐藏，只显示图标 */
     #header .header-btn span {
         display: none;
     }
-    #header .header-right li:not(.header-setting) {
+    #header #user-name {
         display: none;
     }
 }
@@ -487,16 +488,45 @@ body.night-mode #header #search_Button_ICON {
     #header {
         padding: 0 12px;
     }
+    /* 搜索框只显示图标 */
+    #header .header-center {
+        flex: 0 0 auto;
+        padding: 0;
+    }
     #header #search {
-        max-width: 120px;
-        padding: 4px 10px;
+        max-width: 36px;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--color-bg-icon);
+        border: none;
+        box-shadow: none;
+        overflow: hidden;
+    }
+    #header #search:hover {
+        max-width: 36px;
+        background: var(--color-bg-icon-hover);
+    }
+    #header #search label {
+        display: none;
     }
     #header #search_input {
-        font-size: 12px;
+        display: none;
+    }
+    #header #search_button {
+        margin: 0;
+        padding: 8px;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
     #header #search_Button_ICON {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
+    }
+    body.night-mode #header #search_Button_ICON {
+        filter: brightness(0) invert(1);
     }
     #header h1 {
         font-size: 18px;
@@ -523,6 +553,21 @@ body.night-mode #header #search_Button_ICON {
         width: 28px;
         height: 28px;
     }
+    /* 搜索图标缩小 */
+    #header #search {
+        max-width: 28px;
+        width: 28px;
+        height: 28px;
+    }
+    #header #search_button {
+        width: 28px;
+        height: 28px;
+        padding: 4px;
+    }
+    #header #search_Button_ICON {
+        width: 14px;
+        height: 14px;
+    }
     .privacy-page {
         margin: 20px auto;
     }
@@ -543,16 +588,6 @@ body.night-mode #header #search_Button_ICON {
     }
     .privacy-section p {
         font-size: 14px;
-    }
-}
-
-@media (max-width: 360px) {
-    #header #search {
-        max-width: 90px;
-        padding: 3px 8px;
-    }
-    #header #search_input {
-        font-size: 11px;
     }
 }
 
