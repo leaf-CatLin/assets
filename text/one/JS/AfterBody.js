@@ -16,7 +16,7 @@ function getCookie(name) {
     return undefined;
 }
 
-let UserId = getCookie("UserId")
+let UserId = getCookie("user_id")
 
 function loadGetHtml() {
     let baseUrl = window.location.href;
@@ -52,6 +52,30 @@ function loadGetHtml() {
         })
         .catch(err => {
             console.error('加载GET页面失败：', err);
+        });
+}
+
+function loadUserInfo() {
+    fetch('/api/user/info', { credentials: 'same-origin' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.user) {
+                const user = data.user;
+                document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${user.avatar}">`;
+                document.getElementById('user-name').innerText = user.name;
+                document.getElementById('UserInfo').href = `/users/${user.id}`;
+                UserId = user.id;
+            } else {
+                document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
+                document.getElementById('user-name').innerText = '登录';
+                document.getElementById('UserInfo').href = '/login';
+                UserId = undefined;
+            }
+        })
+        .catch(() => {
+            document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
+            document.getElementById('user-name').innerText = '登录';
+            document.getElementById('UserInfo').href = '/login';
         });
 }
 
@@ -308,12 +332,7 @@ function Easter_Egg(){
 
 
 
-if (UserId === undefined){
-    console.log('UserId is undefined');
-}else{
-    UserINFO = UserInfoGet(UserId)
-    SetUserInfoWithHeaderUserInfo(UserINFO[0], UserINFO[1], UserId)
-}
+loadUserInfo();
 loadGetHtml().then(() => {
 
 })
