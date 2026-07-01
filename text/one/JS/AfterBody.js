@@ -334,5 +334,138 @@ function Easter_Egg(){
 
 loadUserInfo();
 loadGetHtml().then(() => {
-
+    initAuthPage();
 })
+
+function initAuthPage() {
+    const tabs = document.querySelectorAll('.auth-tab');
+    if (!tabs.length) return;
+
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            tabs.forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            const tabName = this.getAttribute('data-tab');
+            if (tabName === 'login') {
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+            } else {
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+            }
+            clearAuthErrors();
+        });
+    });
+
+    const loginBtn = document.querySelector('#loginForm .auth-btn.primary');
+    if (loginBtn) {
+        loginBtn.addEventListener('click', handleLogin);
+    }
+
+    const registerBtn = document.querySelector('#registerForm .auth-btn.primary');
+    if (registerBtn) {
+        registerBtn.addEventListener('click', handleRegister);
+    }
+
+    const loginPwd = document.getElementById('loginPassword');
+    if (loginPwd) {
+        loginPwd.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') handleLogin();
+        });
+    }
+
+    const regPwd = document.getElementById('regConfirmPassword');
+    if (regPwd) {
+        regPwd.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') handleRegister();
+        });
+    }
+}
+
+function clearAuthErrors() {
+    const loginError = document.getElementById('loginError');
+    const registerError = document.getElementById('registerError');
+    if (loginError) loginError.textContent = '';
+    if (registerError) registerError.textContent = '';
+}
+
+function showAuthError(elementId, message) {
+    const el = document.getElementById(elementId);
+    if (el) el.textContent = message;
+}
+
+function handleLogin() {
+    const name = document.getElementById('loginName').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const remember = document.getElementById('rememberMe').checked;
+
+    if (!name) {
+        showAuthError('loginError', '请输入用户名或邮箱');
+        return;
+    }
+    if (!password) {
+        showAuthError('loginError', '请输入密码');
+        return;
+    }
+
+    fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, password: password, remember: remember })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = '/';
+        } else {
+            showAuthError('loginError', data.message || '登录失败');
+        }
+    })
+    .catch(() => {
+        showAuthError('loginError', '网络错误，请稍后再试');
+    });
+}
+
+function handleRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+    if (name.length < 2 || name.length > 20) {
+        showAuthError('registerError', '用户名需要2-20个字符');
+        return;
+    }
+    if (!email || !email.includes('@')) {
+        showAuthError('registerError', '请输入有效的邮箱');
+        return;
+    }
+    if (password.length < 6) {
+        showAuthError('registerError', '密码至少6位');
+        return;
+    }
+    if (password !== confirmPassword) {
+        showAuthError('registerError', '两次密码不一致');
+        return;
+    }
+
+    fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, email: email, password: password })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = '/';
+        } else {
+            showAuthError('registerError', data.message || '注册失败');
+        }
+    })
+    .catch(() => {
+        showAuthError('registerError', '网络错误，请稍后再试');
+    });
+}
