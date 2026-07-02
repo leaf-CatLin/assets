@@ -1875,8 +1875,18 @@ input {
 .mouse-linux-markdown.markdown-body li,
 .mouse-linux-markdown.markdown-body ul,
 .mouse-linux-markdown.markdown-body ol {
-    word-break: break-word;
+    word-break: break-all;
+    overflow-wrap: break-word;
+    white-space: normal;
     max-width: 100%;
+}
+
+.mouse-linux-markdown.markdown-body p {
+    word-break: break-all !important;
+    overflow-wrap: anywhere !important;
+    white-space: normal !important;
+    max-width: 100% !important;
+    width: 100%;
 }
 
 .mouse-linux-markdown.markdown-body a {
