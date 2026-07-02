@@ -1852,14 +1852,56 @@ input {
     color: var(--color-primary);
 }
 
-.mouse-linux-markdown.markdown-body code {
-    background: var(--color-bg-item-hover);
-    color: var(--color-text-primary);
-}
-
 .mouse-linux-markdown.markdown-body pre {
     background: var(--color-bg-secondary);
     color: var(--color-text-primary);
+    position: relative;
+    overflow-x: auto;
+    word-break: break-all;
+    white-space: pre-wrap;
+}
+
+.mouse-linux-markdown.markdown-body code {
+    background: var(--color-bg-item-hover);
+    color: var(--color-text-primary);
+    word-break: break-all;
+    white-space: pre-wrap;
+}
+
+.mouse-linux-markdown.markdown-body pre code {
+    background: transparent;
+    padding: 0;
+}
+
+.md-copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    background: var(--color-bg-icon);
+    color: var(--color-text-secondary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s, background 0.2s;
+    z-index: 10;
+}
+
+.mouse-linux-markdown.markdown-body pre:hover .md-copy-btn {
+    opacity: 1;
+}
+
+.md-copy-btn:hover {
+    background: var(--color-primary) !important;
+    color: #fff !important;
+}
+
+.md-copy-btn.copied {
+    background: var(--color-primary) !important;
+    color: #fff !important;
+    opacity: 1;
 }
 
 .mouse-linux-markdown.markdown-body blockquote {

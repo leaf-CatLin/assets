@@ -501,6 +501,7 @@ function initMouseLinuxPage() {
         })
         .then(mdText => {
             mdEl.innerHTML = marked.parse(mdText);
+            addCopyButtons();
         })
         .catch(err => {
             mdEl.innerHTML = '<p style="color:red;text-align:center;">Markdown 加载失败: ' + err.message + '</p>';
@@ -518,4 +519,33 @@ function initMouseLinuxPage() {
                 console.error('load LICENSE error:', err);
             });
     }
+}
+
+function addCopyButtons() {
+    const mdEl = document.getElementById('Markdown');
+    if (!mdEl) return;
+    const pres = mdEl.querySelectorAll('pre');
+    pres.forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className = 'md-copy-btn';
+        btn.innerText = '复制';
+        btn.addEventListener('click', function() {
+            const code = pre.querySelector('code');
+            const text = code ? code.innerText : pre.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                btn.innerText = '已复制';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.innerText = '复制';
+                    btn.classList.remove('copied');
+                }, 2000);
+            }).catch(() => {
+                btn.innerText = '失败';
+                setTimeout(() => {
+                    btn.innerText = '复制';
+                }, 2000);
+            });
+        });
+        pre.appendChild(btn);
+    });
 }
