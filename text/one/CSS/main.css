@@ -1797,6 +1797,7 @@ input {
 
 /* ===== 罗小黑战记鼠标 Linux版 页面样式 ===== */
 .mouse-linux-page .wiki-container {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
 }
@@ -1828,6 +1829,61 @@ input {
     padding: 24px;
     border-radius: 12px;
     margin-bottom: 20px;
+    background: var(--color-bg-card);
+    min-height: 100px;
+}
+
+.mouse-linux-markdown.markdown-body {
+    color: var(--color-text-primary);
+    background: var(--color-bg-card);
+}
+
+.mouse-linux-markdown.markdown-body h1,
+.mouse-linux-markdown.markdown-body h2,
+.mouse-linux-markdown.markdown-body h3,
+.mouse-linux-markdown.markdown-body h4,
+.mouse-linux-markdown.markdown-body h5,
+.mouse-linux-markdown.markdown-body h6 {
+    color: var(--color-text-secondary);
+    border-bottom-color: var(--color-border-divider);
+}
+
+.mouse-linux-markdown.markdown-body a {
+    color: var(--color-primary);
+}
+
+.mouse-linux-markdown.markdown-body code {
+    background: var(--color-bg-item-hover);
+    color: var(--color-text-primary);
+}
+
+.mouse-linux-markdown.markdown-body pre {
+    background: var(--color-bg-secondary);
+    color: var(--color-text-primary);
+}
+
+.mouse-linux-markdown.markdown-body blockquote {
+    color: var(--color-text-tertiary);
+    border-left-color: var(--color-border-divider);
+}
+
+.mouse-linux-markdown.markdown-body img {
+    max-width: 100%;
+    border-radius: 8px;
+}
+
+.mouse-linux-markdown.markdown-body table {
+    border-color: var(--color-border-divider);
+}
+
+.mouse-linux-markdown.markdown-body table th,
+.mouse-linux-markdown.markdown-body table td {
+    border-color: var(--color-border-divider);
+}
+
+.mouse-linux-markdown.markdown-body table tr {
+    background: var(--color-bg-card);
+    border-color: var(--color-border-divider);
 }
 
 .mouse-linux-license {

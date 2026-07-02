@@ -335,6 +335,7 @@ function Easter_Egg(){
 loadUserInfo();
 loadGetHtml().then(() => {
     initAuthPage();
+    initMouseLinuxPage();
 })
 
 function initAuthPage() {
@@ -468,4 +469,45 @@ function handleRegister() {
     .catch(() => {
         showAuthError('registerError', '网络错误，请稍后再试');
     });
+}
+
+function initMouseLinuxPage() {
+    const mdEl = document.getElementById('Markdown');
+    const licenseEl = document.getElementById('LICENSE');
+    if (!mdEl) return;
+
+    const params = new URLSearchParams(window.location.search);
+    let mdPath;
+    if (params.has("l") && params.get("l") === 'EN') {
+        mdPath = "//assets.crazying-dev.top/text/one/mouse/Liunx/README_en-US.md";
+    } else {
+        mdPath = "//assets.crazying-dev.top/text/one/mouse/Liunx/README.md";
+    }
+
+    mdEl.innerHTML = '<p style="text-align:center;color:var(--color-text-tertiary);">加载中...</p>';
+
+    fetch(mdPath)
+        .then(resp => {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.text();
+        })
+        .then(mdText => {
+            mdEl.innerHTML = marked.parse(mdText);
+        })
+        .catch(err => {
+            mdEl.innerHTML = '<p style="color:red;text-align:center;">Markdown 加载失败: ' + err.message + '</p>';
+            console.error('load Markdown error:', err);
+        });
+
+    if (licenseEl) {
+        fetch("//assets.crazying-dev.top/text/one/mouse/Liunx/LICENSE")
+            .then(d => d.text())
+            .then(text => {
+                licenseEl.innerText = text;
+            })
+            .catch(err => {
+                licenseEl.innerText = 'LICENSE 加载失败';
+                console.error('load LICENSE error:', err);
+            });
+    }
 }
