@@ -1,6 +1,6 @@
 # **Hei Cursor Theme**
 
-[中文](.?l=CN) | English
+[中文](/WIKI/Personal/mouse/Liunx?l=CN) | English
 
 ![Banner](https://img.crazying-dev.top/text/one/mouse/Liunx/banner.png)
 

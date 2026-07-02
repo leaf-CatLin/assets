@@ -26,7 +26,15 @@ function loadGetHtml() {
     if (baseUrl.endsWith('/#')) {
         baseUrl = baseUrl.slice(0, -2);
     }
-    const targetUrl = baseUrl + '/GET';
+    const queryIndex = baseUrl.indexOf('?');
+    let targetUrl;
+    if (queryIndex !== -1) {
+        const path = baseUrl.substring(0, queryIndex);
+        const query = baseUrl.substring(queryIndex);
+        targetUrl = path + '/GET' + query;
+    } else {
+        targetUrl = baseUrl + '/GET';
+    }
     return fetch(targetUrl)
         .then(res => res.text())
         .then(html => {

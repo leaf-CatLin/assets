@@ -1,6 +1,6 @@
 # 罗小黑主题鼠标指针
 
-中文 | [English](.?l=EN)
+中文 | [English](/WIKI/Personal/mouse/Liunx?l=EN)
 
 ![Banner](https://img.crazying-dev.top/text/one/mouse/Liunx/banner.png)
 
