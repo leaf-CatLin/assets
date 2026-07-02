@@ -1831,11 +1831,16 @@ input {
     margin-bottom: 20px;
     background: var(--color-bg-card);
     min-height: 100px;
+    max-width: 100%;
+    overflow: hidden;
+    word-break: break-word;
 }
 
 .mouse-linux-markdown.markdown-body {
     color: var(--color-text-primary);
     background: var(--color-bg-card);
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 .mouse-linux-markdown.markdown-body h1,
@@ -1846,19 +1851,20 @@ input {
 .mouse-linux-markdown.markdown-body h6 {
     color: var(--color-text-secondary);
     border-bottom-color: var(--color-border-divider);
+    word-break: break-word;
+}
+
+.mouse-linux-markdown.markdown-body p,
+.mouse-linux-markdown.markdown-body li,
+.mouse-linux-markdown.markdown-body ul,
+.mouse-linux-markdown.markdown-body ol {
+    word-break: break-word;
+    max-width: 100%;
 }
 
 .mouse-linux-markdown.markdown-body a {
     color: var(--color-primary);
-}
-
-.mouse-linux-markdown.markdown-body pre {
-    background: var(--color-bg-secondary);
-    color: var(--color-text-primary);
-    position: relative;
-    overflow-x: auto;
     word-break: break-all;
-    white-space: pre-wrap;
 }
 
 .mouse-linux-markdown.markdown-body code {
@@ -1868,9 +1874,23 @@ input {
     white-space: pre-wrap;
 }
 
+.mouse-linux-markdown.markdown-body pre {
+    background: var(--color-bg-secondary);
+    color: var(--color-text-primary);
+    position: relative;
+    overflow-x: auto;
+    word-break: break-all;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    max-width: 100%;
+}
+
 .mouse-linux-markdown.markdown-body pre code {
     background: transparent;
     padding: 0;
+    word-break: break-all;
+    white-space: pre-wrap;
+    word-wrap: break-word;
 }
 
 .md-copy-btn {
