@@ -613,8 +613,8 @@ function loadUserProfileInfo(userId) {
             }
 
             if (genderEl) {
-                const genderText = user.gender === 'male' ? '男' : user.gender === 'female' ? '女' : '保密';
-                const genderIcon = user.gender === 'male' ? 'fa-mars' : user.gender === 'female' ? 'fa-venus' : 'fa-user';
+                const genderText = user.gender === '1' ? '男' : user.gender === '2' ? '女' : '保密';
+                const genderIcon = user.gender === '1' ? 'fa-mars' : user.gender === '2' ? 'fa-venus' : 'fa-user';
                 genderEl.innerHTML = `<i class="fa ${genderIcon}"></i> ${genderText}`;
             }
 
@@ -790,3 +790,28 @@ window.addEventListener('beforeunload', () => {
     clearInterval(timeTimer);
     observer.disconnect();
 });
+
+function UpdataUserProfileGender(NEW){
+    if (NEW in ["0", "1", "2"]){
+        fetch("/api/users/change",{
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                'Info': {
+                    "gender": NEW
+                }
+            })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data["success"] === true) {
+                    initMouseLinuxPage();
+                }else{
+                    console.error(data.get("message") ?? "");
+                }
+            })
+    }
+}
