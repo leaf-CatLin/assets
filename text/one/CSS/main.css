@@ -2058,7 +2058,7 @@ input {
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    border: 3px solid var(--color-bg-card);
+    border: none;
     display: flex;
     align-items: center;
     justify-content: center;
