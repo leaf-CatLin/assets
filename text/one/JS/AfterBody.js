@@ -570,19 +570,26 @@ function loadUserProfileInfo(userId) {
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
                 prefixBadgeEl.innerHTML = '';
-                const prefix = (user.id || '').substring(0, 2).toUpperCase();
-                if (prefix === 'HG') {
-                    prefixBadgeEl.classList.add('prefix-hg');
+                const userId = user.id || '';
+                const prefix = userId.substring(0, 2).toUpperCase();
+                const rest = userId.substring(2);
+                const isSpecial = prefix === 'HG' && /^0+$/.test(rest);
+                let bgColor = null;
+                if (isSpecial) {
+                    bgColor = '#6366f1';
+                } else if (prefix === 'HG') {
+                    bgColor = '#3b82f6';
                 } else if (prefix === 'YJ') {
-                    prefixBadgeEl.classList.add('prefix-yj');
-                } else if (prefix === 'RL') {
-                    prefixBadgeEl.classList.add('prefix-rl');
+                    bgColor = '#f59e0b';
                 }
-                prefixBadgeEl.innerHTML = `
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 8.5L3 4H4.5L6 6.5L7.5 4H9L6 8.5Z" fill="white"/>
-                    </svg>
-                `;
+                if (bgColor) {
+                    prefixBadgeEl.innerHTML = `
+                        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="11" cy="11" r="11" fill="${bgColor}"/>
+                            <path d="M11 15L6 7H8L11 11L14 7H16L11 15Z" fill="white"/>
+                        </svg>
+                    `;
+                }
             }
 
             if (introEl) {
