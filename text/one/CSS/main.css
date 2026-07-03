@@ -2095,8 +2095,12 @@ input {
 }
 
 .user-vip-icon {
-    height: 20px;
-    width: auto;
+    display: inline-block;
+    width: 20px;
+    height: 18px;
+    background-size: 20px 24px;
+    background-repeat: no-repeat;
+    background-position: 0 0;
     flex-shrink: 0;
     vertical-align: middle;
 }

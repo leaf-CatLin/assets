@@ -606,9 +606,9 @@ function loadUserProfileInfo(userId) {
             if (vipLabelEl) {
                 console.log('VIP label found, user.vip:', user.vip, typeof user.vip);
                 if (user.vip && user.vip !== '0') {
-                    vipLabelEl.src = 'https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-26/vipnew_hover.svg';
+                    vipLabelEl.style.backgroundImage = 'url(https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-26/vipnew_hover.svg)';
                 } else {
-                    vipLabelEl.src = 'https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-22/vipnormal_gray.svg';
+                    vipLabelEl.style.backgroundImage = 'url(https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-22/vipnormal_gray.svg)';
                 }
             } else {
                 console.log('VIP label element not found');
