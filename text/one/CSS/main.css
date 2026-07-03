@@ -107,9 +107,6 @@ body {
     min-width: 320px;
     transition: background 0.5s ease, color 0.5s ease;
 }
-body{
-    width: 100vw;
-}
 html,body{
     -webkit-box-sizing: border-box;
     box-sizing: border-box;
