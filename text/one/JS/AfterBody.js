@@ -613,8 +613,8 @@ function loadUserProfileInfo(userId) {
             }
 
             if (genderEl) {
-                const genderText = user.gender === 1 ? '男' : user.gender === 2 ? '女' : '保密';
-                const genderIcon = user.gender === 1 ? 'fa-mars' : user.gender === 2 ? 'fa-venus' : 'fa-user';
+                const genderText = user.gender === 1 ? '男' : user.gender === "1" ? '男' : user.gender === 2 ? '女' : user.gender === "2" ? '女' : '保密';
+                const genderIcon = user.gender === 1 ? 'fa-mars' : user.gender === "1" ? 'fa-mars' : user.gender === 2 ? 'fa-venus' : user.gender === "2" ? 'fa-venus' : 'fa-user';
                 genderEl.innerHTML = `<i class="fa ${genderIcon}"></i> ${genderText}`;
             }
 
