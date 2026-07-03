@@ -729,3 +729,48 @@ function addCopyButtons() {
         pre.appendChild(btn);
     });
 }
+
+
+
+
+// 格式化当前时间函数 YYYY-MM-DD HH:mm:ss
+function formatNowTime() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// 更新所有匹配元素
+function updateTimeElements() {
+    document.querySelectorAll('.TimeWithUserNameAPI').forEach(el => {
+        el.textContent = formatNowTime();
+    });
+}
+
+// 1. 立即执行一次
+updateTimeElements();
+
+// 2. 每秒定时刷新所有元素
+const timeTimer = setInterval(updateTimeElements, 1000);
+
+// 3. MutationObserver 监听DOM新增元素（后续动态生成的class自动生效）
+const observer = new MutationObserver(mutations => {
+    let needUpdate = false;
+    for (const mut of mutations) {
+        // 新增节点时判断是否包含目标class
+        if (mut.addedNodes.length) needUpdate = true;
+    }
+    if (needUpdate) updateTimeElements();
+});
+
+// 监听整个文档DOM变化，包含子节点新增删除
+observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+});
+
+// 页面卸载时销毁定时器与监听（防止内存泄漏）
+window.addEventListener('beforeunload', () => {
+    clearInterval(timeTimer);
+    observer.disconnect();
+});
