@@ -570,15 +570,18 @@ function loadUserProfileInfo(userId) {
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
                 const prefix = (user.id || '').substring(0, 2).toUpperCase();
-                console.log('User ID:', user.id, 'Prefix:', prefix);
                 if (prefix === 'HG') {
-                    prefixBadgeEl.style.backgroundPosition = '0 0';
+                    prefixBadgeEl.classList.add('prefix-hg');
                 } else if (prefix === 'YJ') {
-                    prefixBadgeEl.style.backgroundPosition = '0 -20px';
+                    prefixBadgeEl.classList.add('prefix-yj');
                 } else if (prefix === 'RL') {
-                    prefixBadgeEl.style.backgroundPosition = '0 -40px';
+                    prefixBadgeEl.classList.add('prefix-rl');
                 }
-                console.log('Badge classes:', prefixBadgeEl.className);
+                prefixBadgeEl.innerHTML = `
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 17L5 7H8.5L12 12.5L15.5 7H19L12 17Z" fill="white"/>
+                    </svg>
+                `;
             }
 
             if (introEl) {
