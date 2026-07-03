@@ -748,40 +748,59 @@ function formatNowTime() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-// 更新所有匹配元素
-function updateTimeElements() {
-    document.querySelectorAll('.TimeWithUserNameAPI').forEach(el => {
-        el.textContent = formatNowTime();
-    });
+// 缓存时间节点，避免每次全局遍历
+let timeElementCache = null;
+let timeUpdatePending = false;
+
+function refreshTimeCache() {
+    timeElementCache = document.querySelectorAll('.TimeWithUserNameAPI');
 }
 
-// 1. 立即执行一次
+// 更新所有匹配元素
+function updateTimeElements() {
+    if (!timeElementCache) refreshTimeCache();
+    const nowStr = formatNowTime();
+    timeElementCache.forEach(el => el.textContent = nowStr);
+}
+
+// 初始化缓存并立即渲染
+refreshTimeCache();
 updateTimeElements();
 
-// 2. 每秒定时刷新所有元素
+// 每秒定时刷新所有元素
 const timeTimer = setInterval(updateTimeElements, 1000);
 
-// 3. MutationObserver 监听DOM新增元素（后续动态生成的class自动生效）
+// MutationObserver 监听DOM新增，耗时代码异步延后执行
 const observer = new MutationObserver(mutations => {
     let needUpdate = false;
     for (const mut of mutations) {
-        // 新增节点时判断是否包含目标class
-        if (mut.addedNodes.length) needUpdate = true;
+        if (mut.addedNodes.length) {
+            needUpdate = true;
+            break;
+        }
     }
-    if (needUpdate) updateTimeElements();
+    if (!needUpdate || timeUpdatePending) return;
+
+    timeUpdatePending = true;
+    // 放入异步宏任务，让出主线程
+    setTimeout(() => {
+        refreshTimeCache();
+        updateTimeElements();
+        timeUpdatePending = false;
+    }, 0);
 });
 
-// 监听整个文档DOM变化，包含子节点新增删除
 observer.observe(document.documentElement, {
     childList: true,
     subtree: true
 });
 
-// 页面卸载时销毁定时器与监听（防止内存泄漏）
+// 页面卸载销毁资源
 window.addEventListener('beforeunload', () => {
     clearInterval(timeTimer);
     observer.disconnect();
 });
+
 
 function UpdataUserProfileGender(NEW){
     if (["0", "1", "2"].includes(NEW)){
@@ -863,19 +882,23 @@ function Action(){
     }
 }
 
-function GenderCardToYes(){
-    document.addEventListener('DOMContentLoaded', function () {
-        const wrapper = document.querySelector('.gender-selector-wrapper');
-
-        window.getSelectedGender = function() {
-            const selectedRadio = wrapper.querySelector('input[name="gender-selector-gender"]:checked');
-            if (!selectedRadio) return null;
-            UpdataUserProfileGender(selectedRadio.value)
-        }
-    });
-
+let genderInitDone = false;
+function initGenderSelect() {
+    if (genderInitDone) return;
+    const wrapper = document.querySelector('.gender-selector-wrapper');
+    if (!wrapper) return;
+    genderInitDone = true;
+    window.getSelectedGender = function () {
+        const selectedRadio = wrapper.querySelector('input[name="gender-selector-gender"]:checked');
+        if (!selectedRadio) return null;
+        UpdataUserProfileGender(selectedRadio.value);
+    }
 }
 
+function GenderCardToYes() {
+    initGenderSelect();
+    if (window.getSelectedGender) getSelectedGender();
+}
 
 
 
