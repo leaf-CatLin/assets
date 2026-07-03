@@ -792,7 +792,7 @@ window.addEventListener('beforeunload', () => {
 });
 
 function UpdataUserProfileGender(NEW){
-    if (NEW in ["0", "1", "2"]){
+    if (["0", "1", "2"].includes(NEW)){
         fetch("/api/users/change",{
             method: 'POST',
             headers: {
