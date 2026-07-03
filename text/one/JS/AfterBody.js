@@ -569,6 +569,7 @@ function loadUserProfileInfo(userId) {
 
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
+                prefixBadgeEl.innerHTML = '';
                 const prefix = (user.id || '').substring(0, 2).toUpperCase();
                 if (prefix === 'HG') {
                     prefixBadgeEl.classList.add('prefix-hg');
@@ -578,8 +579,8 @@ function loadUserProfileInfo(userId) {
                     prefixBadgeEl.classList.add('prefix-rl');
                 }
                 prefixBadgeEl.innerHTML = `
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 17L5 7H8.5L12 12.5L15.5 7H19L12 17Z" fill="white"/>
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 8.5L3 4H4.5L6 6.5L7.5 4H9L6 8.5Z" fill="white"/>
                     </svg>
                 `;
             }
