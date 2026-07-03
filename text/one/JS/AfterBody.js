@@ -354,14 +354,6 @@ function Easter_Egg(){
 }
 
 
-
-loadUserInfo();
-loadGetHtml().then(() => {
-    initAuthPage();
-    initMouseLinuxPage();
-    initUserProfilePage();
-})
-
 function initAuthPage() {
     const tabs = document.querySelectorAll('.auth-tab');
     if (!tabs.length) return;
@@ -816,3 +808,88 @@ function UpdataUserProfileGender(NEW){
             })
     }
 }
+
+
+function Action(){
+    const GenderDOM = document.getElementById('user-profile-gender');
+    if (GenderDOM){
+        GenderDOM.addEventListener('click', () => {
+            UpdataWindowsCardWithCenterSreen(
+                `
+<!-- 局部隔离容器 -->
+<div class="gender-selector-wrapper">
+    <ul class="gender-selector-list">
+        <li class="gender-selector-item">
+            <label class="gender-selector-custom-radio">
+                <input type="radio" name="gender-selector-gender" value="0" class="gender-selector-real-radio">
+                <span class="gender-selector-radio-box"></span>
+                <div class="gender-selector-text">
+                    <span>保密</span>
+                    <i class="fa fa-user"></i>
+                </div>
+            </label>
+        </li>
+        <li class="gender-selector-item">
+            <label class="gender-selector-custom-radio">
+                <input type="radio" name="gender-selector-gender" value="1" class="gender-selector-real-radio">
+                <span class="gender-selector-radio-box"></span>
+                <div class="gender-selector-text">
+                    <span>男</span>
+                    <i class="fa fa-mars"></i>
+                </div>
+            </label>
+        </li>
+        <li class="gender-selector-item">
+            <label class="gender-selector-custom-radio">
+                <input type="radio" name="gender-selector-gender" value="2" class="gender-selector-real-radio">
+                <span class="gender-selector-radio-box"></span>
+                <div class="gender-selector-text">
+                    <span>女</span>
+                    <i class="fa fa-venus"></i>
+                </div>
+            </label>
+        </li>
+        <li class="gender-selector-item">
+            <button class="gender-selector-submit-btn" onclick="GenderCardToYes()" 确定</button>
+        </li>
+    </ul>
+</div>`
+            )
+        })
+    }
+    const ageDOM = document.getElementById('age');
+    if (ageDOM){
+
+    }
+}
+
+function GenderCardToYes(){
+    document.addEventListener('DOMContentLoaded', function () {
+        const wrapper = document.querySelector('.gender-selector-wrapper');
+
+        window.getSelectedGender = function() {
+            const selectedRadio = wrapper.querySelector('input[name="gender-selector-gender"]:checked');
+            if (!selectedRadio) return null;
+            UpdataUserProfileGender(selectedRadio.value)
+        }
+    });
+
+}
+
+
+
+
+
+
+
+
+
+
+
+loadUserInfo();
+loadGetHtml().then(() => {
+    initAuthPage();
+    initMouseLinuxPage();
+    initUserProfilePage();
+    Action()
+})

@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
-
 :root{
     --color-text-primary: #1A2423;
     --color-text-secondary: #2E4659;
@@ -2311,4 +2309,59 @@ input {
     .post-item-title {
         font-size: 16px;
     }
+}
+
+
+
+.gender-selector-wrapper .gender-selector-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.gender-selector-wrapper .gender-selector-item {
+    margin: 8px 0;
+}
+
+/* 隐藏原生单选框 */
+.gender-selector-wrapper .gender-selector-real-radio {
+    display: none;
+}
+
+/* 自定义圆形单选框 */
+.gender-selector-wrapper .gender-selector-radio-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 1px solid #aaa;
+    border-radius: 50%;
+    vertical-align: middle;
+    position: relative;
+    margin-right: 6px;
+}
+
+.gender-selector-wrapper .gender-selector-radio-box::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: #1677ff;
+    border-radius: 50%;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: none;
+}
+
+.gender-selector-wrapper .gender-selector-real-radio:checked + .gender-selector-radio-box {
+    border-color: #1677ff;
+}
+
+.gender-selector-wrapper .gender-selector-real-radio:checked + .gender-selector-radio-box::after {
+    display: block;
+}
+
+.gender-selector-wrapper .gender-selector-text {
+    display: inline-block;
+    vertical-align: middle;
 }
