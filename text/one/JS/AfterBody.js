@@ -70,19 +70,19 @@ function loadUserInfo() {
             if (data.success && data.user) {
                 const user = data.user;
                 document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${user.avatar}">`;
-                document.getElementById('user-name').innerText = user.name;
+                document.getElementById('user-name').innerHTML = user.name;
                 document.getElementById('UserInfo').href = `/users/${user.id}`;
                 UserId = user.id;
             } else {
                 document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
-                document.getElementById('user-name').innerText = '登录';
+                document.getElementById('user-name').innerHTML = '登录';
                 document.getElementById('UserInfo').href = '/login';
                 UserId = undefined;
             }
         })
         .catch(() => {
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
-            document.getElementById('user-name').innerText = '登录';
+            document.getElementById('user-name').innerHTML = '登录';
             document.getElementById('UserInfo').href = '/login';
         });
 }
