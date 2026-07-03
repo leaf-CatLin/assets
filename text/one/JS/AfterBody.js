@@ -550,7 +550,6 @@ function loadUserProfileInfo(userId) {
     const ageEl = document.getElementById('user-profile-age');
     const joinedEl = document.getElementById('user-profile-joined');
     const lastLoginEl = document.getElementById('user-profile-last-login');
-    const vipBadgeEl = document.getElementById('user-profile-vip-badge');
     const postCountEl = document.getElementById('user-post-count');
     const totalLikesEl = document.getElementById('user-total-likes');
     const totalViewsEl = document.getElementById('user-total-views');
@@ -604,12 +603,12 @@ function loadUserProfileInfo(userId) {
                 lastLoginEl.innerHTML = `<i class="fa fa-clock-o"></i> 最后登录 ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
             }
 
-            if (vipLabelEl && user.vip && user.vip !== '0') {
-                vipLabelEl.style.display = 'inline-block';
-            }
-
-            if (vipBadgeEl && user.vip && user.vip !== '0') {
-                vipBadgeEl.style.display = 'block';
+            if (vipLabelEl) {
+                if (user.vip && user.vip !== '0') {
+                    vipLabelEl.src = 'https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-26/vipnew_hover.svg';
+                } else {
+                    vipLabelEl.src = 'https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-22/vipnormal_gray.svg';
+                }
             }
 
             if (postCountEl && stats) postCountEl.innerText = stats.post_count;
