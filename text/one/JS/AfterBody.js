@@ -559,13 +559,14 @@ function loadUserProfileInfo(userId) {
         .then(data => {
             if (!data.success) {
                 if (nameEl) nameEl.innerText = '用户不存在';
+                window.location.href = "/login"
                 return;
             }
             const user = data.user;
             const stats = data.stats;
 
             if (avatarEl) avatarEl.src = user.avatar;
-            if (nameEl) nameEl.innerText = user.name;
+            if (nameEl) nameEl.innerHTML = user.name;
 
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
