@@ -7,6 +7,21 @@ let timeControlEnabled = true
 let currentTheme = 'day'
 let timeCheckInterval = null
 
+function sanitizeUsernameHtml(name) {
+    const div = document.createElement('div');
+    div.textContent = name;
+    let escaped = div.innerHTML;
+    escaped = escaped.replace(/&lt;p(\s+[^&]*)?&gt;/gi, (match, attrs) => {
+        if (attrs) {
+            const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+            return `<p${safeAttrs}>`;
+        }
+        return '<p>';
+    });
+    escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
+    return escaped;
+}
+
 
 
 function getCookie(name) {
@@ -70,19 +85,19 @@ function loadUserInfo() {
             if (data.success && data.user) {
                 const user = data.user;
                 document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${user.avatar}">`;
-                document.getElementById('user-name').innerHTML = user.name;
+                document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(user.name);
                 document.getElementById('UserInfo').href = `/users/${user.id}`;
                 UserId = user.id;
             } else {
                 document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
-                document.getElementById('user-name').innerHTML = '登录';
+                document.getElementById('user-name').textContent = '登录';
                 document.getElementById('UserInfo').href = '/login';
                 UserId = undefined;
             }
         })
         .catch(() => {
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
-            document.getElementById('user-name').innerHTML = '登录';
+            document.getElementById('user-name').textContent = '登录';
             document.getElementById('UserInfo').href = '/login';
         });
 }
@@ -566,7 +581,7 @@ function loadUserProfileInfo(userId) {
             const stats = data.stats;
 
             if (avatarEl) avatarEl.src = user.avatar;
-            if (nameEl) nameEl.innerHTML = user.name;
+            if (nameEl) nameEl.innerHTML = sanitizeUsernameHtml(user.name);
 
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
