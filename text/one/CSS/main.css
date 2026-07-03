@@ -467,6 +467,20 @@ body.night-mode #header #search_Button_ICON {
     }
 }
 
+#header #user-name {
+    display: inline-block;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+#header #user-name * {
+    display: inline !important;
+    white-space: nowrap !important;
+}
+
 @media (max-width: 700px) {
     #header #search {
         max-width: 180px;
@@ -474,10 +488,6 @@ body.night-mode #header #search_Button_ICON {
     }
     #header #search_input {
         font-size: 13px;
-    }
-    /* 按钮文字隐藏，只显示图标 */
-    #header .header-btn span {
-        display: none;
     }
     #header #user-name {
         display: none;
@@ -2086,6 +2096,11 @@ input {
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: middle;
+}
+
+.user-profile-info h2 div * {
+    display: inline !important;
+    white-space: nowrap !important;
 }
 
 .user-vip-icon {
