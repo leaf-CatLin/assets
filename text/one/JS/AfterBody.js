@@ -594,7 +594,7 @@ function loadUserProfileInfo(userId) {
             }
 
             if (introEl) {
-                introEl.innerText = user.intro ? user.intro : '这个人很懒，什么都没留下~';
+                introEl.innerHTML = user.intro ? user.intro : '这个人很懒，什么都没留下~';
             }
 
             if (genderEl) {
