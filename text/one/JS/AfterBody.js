@@ -344,6 +344,7 @@ loadUserInfo();
 loadGetHtml().then(() => {
     initAuthPage();
     initMouseLinuxPage();
+    initUserProfilePage();
 })
 
 function initAuthPage() {
@@ -519,6 +520,152 @@ function initMouseLinuxPage() {
                 console.error('load LICENSE error:', err);
             });
     }
+}
+
+function initUserProfilePage() {
+    const pageEl = document.querySelector('.user-profile-page');
+    if (!pageEl) return;
+
+    const pathParts = window.location.pathname.split('/');
+    let userId = null;
+    for (let i = 0; i < pathParts.length; i++) {
+        if (pathParts[i] === 'users' && i + 1 < pathParts.length) {
+            userId = pathParts[i + 1];
+            break;
+        }
+    }
+    if (!userId) return;
+
+    loadUserProfileInfo(userId);
+    loadUserProfilePosts(userId);
+}
+
+function loadUserProfileInfo(userId) {
+    const nameEl = document.getElementById('user-profile-name');
+    const avatarEl = document.getElementById('user-profile-avatar-img');
+    const introEl = document.getElementById('user-profile-intro');
+    const genderEl = document.getElementById('user-profile-gender');
+    const ageEl = document.getElementById('user-profile-age');
+    const joinedEl = document.getElementById('user-profile-joined');
+    const lastLoginEl = document.getElementById('user-profile-last-login');
+    const vipBadgeEl = document.getElementById('user-profile-vip-badge');
+    const postCountEl = document.getElementById('user-post-count');
+    const totalLikesEl = document.getElementById('user-total-likes');
+    const totalViewsEl = document.getElementById('user-total-views');
+
+    fetch(`/api/users/${userId}/info`)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                if (nameEl) nameEl.innerText = '用户不存在';
+                return;
+            }
+            const user = data.user;
+            const stats = data.stats;
+
+            if (avatarEl) avatarEl.src = user.avatar;
+            if (nameEl) nameEl.innerText = user.name;
+
+            if (introEl) {
+                introEl.innerText = user.intro ? user.intro : '这个人很懒，什么都没留下~';
+            }
+
+            if (genderEl) {
+                const genderText = user.gender === 'male' ? '男' : user.gender === 'female' ? '女' : '保密';
+                const genderIcon = user.gender === 'male' ? 'fa-mars' : user.gender === 'female' ? 'fa-venus' : 'fa-user';
+                genderEl.innerHTML = `<i class="fa ${genderIcon}"></i> ${genderText}`;
+            }
+
+            if (ageEl) {
+                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${user.age ? user.age + '岁' : '保密'}`;
+            }
+
+            if (joinedEl && user.created_at) {
+                const date = new Date(user.created_at);
+                joinedEl.innerHTML = `<i class="fa fa-calendar"></i> 注册于 ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            }
+
+            if (lastLoginEl && user.last_login) {
+                const date = new Date(user.last_login);
+                lastLoginEl.innerHTML = `<i class="fa fa-clock-o"></i> 最后登录 ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            }
+
+            if (vipBadgeEl && user.vip) {
+                vipBadgeEl.style.display = 'block';
+            }
+
+            if (postCountEl && stats) postCountEl.innerText = stats.post_count;
+            if (totalLikesEl && stats) totalLikesEl.innerText = stats.total_likes;
+            if (totalViewsEl && stats) totalViewsEl.innerText = stats.total_views;
+        })
+        .catch(err => {
+            console.error('加载用户信息失败:', err);
+            if (nameEl) nameEl.innerText = '加载失败';
+        });
+}
+
+function loadUserProfilePosts(userId) {
+    const postsListEl = document.getElementById('user-posts-list');
+    if (!postsListEl) return;
+
+    postsListEl.innerHTML = '<p class="loading-text">加载中...</p>';
+
+    fetch(`/api/users/${userId}/posts?page=1&page_size=20`)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                postsListEl.innerHTML = '<p class="empty-text">加载失败</p>';
+                return;
+            }
+            const posts = data.posts;
+            if (!posts || posts.length === 0) {
+                postsListEl.innerHTML = '<p class="empty-text">暂无帖子</p>';
+                return;
+            }
+
+            postsListEl.innerHTML = '';
+            posts.forEach(post => {
+                const postEl = document.createElement('div');
+                postEl.className = 'post-item';
+
+                const createdDate = post.created_at ? new Date(post.created_at) : null;
+                const dateStr = createdDate ?
+                    `${createdDate.getFullYear()}-${String(createdDate.getMonth() + 1).padStart(2, '0')}-${String(createdDate.getDate()).padStart(2, '0')}` : '-';
+
+                const categoryMap = {
+                    'general': '综合',
+                    'discussion': '讨论',
+                    'share': '分享',
+                    'question': '提问',
+                    'tutorial': '教程'
+                };
+                const categoryText = categoryMap[post.category] || post.category || '综合';
+
+                postEl.innerHTML = `
+                    <h3 class="post-item-title">${escapeHtml(post.title)}</h3>
+                    <p class="post-item-summary">${escapeHtml(post.summary || '')}</p>
+                    <div class="post-item-footer">
+                        <span class="post-item-category">${categoryText}</span>
+                        <div class="post-item-stats">
+                            <span><i class="fa fa-eye"></i> ${post.views || 0}</span>
+                            <span><i class="fa fa-thumbs-up"></i> ${post.likes || 0}</span>
+                            <span><i class="fa fa-clock-o"></i> ${dateStr}</span>
+                        </div>
+                    </div>
+                `;
+                postsListEl.appendChild(postEl);
+            });
+        })
+        .catch(err => {
+            console.error('加载用户帖子失败:', err);
+            postsListEl.innerHTML = '<p class="empty-text">加载失败</p>';
+        });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(text));
+    return div.innerHTML;
 }
 
 function addCopyButtons() {
