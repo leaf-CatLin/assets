@@ -2073,6 +2073,46 @@ input {
     margin: 0 0 8px 0;
     font-size: 24px;
     color: var(--color-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.user-profile-info h2 div {
+    display: inline;
+}
+
+.user-vip-label {
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.prefix-badge {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    background-image: url('//img.crazying-dev.top/text/one/other/1.png');
+    background-size: 20px 60px;
+    background-repeat: no-repeat;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.prefix-badge.prefix-hg {
+    background-position: 0 0;
+}
+
+.prefix-badge.prefix-yj {
+    background-position: 0 -20px;
+}
+
+.prefix-badge.prefix-rl {
+    background-position: 0 -40px;
 }
 
 .user-profile-intro {

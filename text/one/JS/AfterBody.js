@@ -542,6 +542,8 @@ function initUserProfilePage() {
 
 function loadUserProfileInfo(userId) {
     const nameEl = document.getElementById('user-profile-name');
+    const prefixBadgeEl = document.getElementById('user-prefix-badge');
+    const vipLabelEl = document.getElementById('user-vip-label');
     const avatarEl = document.getElementById('user-profile-avatar-img');
     const introEl = document.getElementById('user-profile-intro');
     const genderEl = document.getElementById('user-profile-gender');
@@ -565,6 +567,18 @@ function loadUserProfileInfo(userId) {
 
             if (avatarEl) avatarEl.src = user.avatar;
             if (nameEl) nameEl.innerText = user.name;
+
+            if (prefixBadgeEl) {
+                prefixBadgeEl.className = 'prefix-badge';
+                const prefix = (user.id || '').substring(0, 2).toUpperCase();
+                if (prefix === 'HG') {
+                    prefixBadgeEl.classList.add('prefix-hg');
+                } else if (prefix === 'YJ') {
+                    prefixBadgeEl.classList.add('prefix-yj');
+                } else if (prefix === 'RL') {
+                    prefixBadgeEl.classList.add('prefix-rl');
+                }
+            }
 
             if (introEl) {
                 introEl.innerText = user.intro ? user.intro : '这个人很懒，什么都没留下~';
@@ -590,7 +604,11 @@ function loadUserProfileInfo(userId) {
                 lastLoginEl.innerHTML = `<i class="fa fa-clock-o"></i> 最后登录 ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
             }
 
-            if (vipBadgeEl && user.vip) {
+            if (vipLabelEl && user.vip && user.vip !== '0') {
+                vipLabelEl.style.display = 'inline-block';
+            }
+
+            if (vipBadgeEl && user.vip && user.vip !== '0') {
                 vipBadgeEl.style.display = 'block';
             }
 
