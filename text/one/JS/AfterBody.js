@@ -807,6 +807,7 @@ function UpdataUserProfileGender(NEW){
         })
             .then(res => res.json())
             .then(data => {
+                console.log(data);
                 if (data["success"] === true) {
                     initMouseLinuxPage();
                 }else{
