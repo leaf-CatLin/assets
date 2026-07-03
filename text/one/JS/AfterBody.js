@@ -286,7 +286,7 @@ function UserInfoGet(UserId) {
 }
 function SetUserInfoWithHeaderUserInfo(UserName, Useravater, UserID) {
     document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${Useravater}">`
-    document.getElementById('user-name').innerText = UserName;
+    document.getElementById('user-name').innerHTML = UserName;
     document.getElementById('UserInfo').href = `/users/${UserID}`
 }
 
