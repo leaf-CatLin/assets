@@ -635,7 +635,7 @@ function ShowUserProfileDetail() {
     UpdataWindowsCardWithCenterSreen(`
         ${__profileDetailStyles()}
         <h3><i class="fa fa-id-card-o"></i> 个人详情${editBtn}</h3>
-        <div class="age-detail-row"><span class="label">用户名</span><span class="value">${u.name || ''}</span></div>
+        <div class="age-detail-row"><span class="label">用户名</span><span class="value user-name-clickable">${u.name || ''}</span></div>
         <div class="age-detail-row"><span class="label">年龄</span><span class="value">${ageStr}</span></div>
         <div class="age-detail-row"><span class="label">性别</span><span class="value">${gender}</span></div>
         <div class="age-detail-row"><span class="label">注册时间</span><span class="value">${joined}</span></div>
