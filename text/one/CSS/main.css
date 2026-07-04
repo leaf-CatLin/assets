@@ -489,11 +489,47 @@ body.night-mode #header #search_Button_ICON {
     #header #user-name {
         display: none;
     }
+    #header .header-right ul {
+        gap: 8px;
+    }
+    #header .header-btn span,
+    #header #LuoXiaoHeiWIKI span {
+        display: none;
+    }
+    #header .header-btn {
+        gap: 0;
+    }
+    #header #UserInfo {
+        gap: 0;
+    }
 }
 
 @media (max-width: 500px) {
     #header {
         padding: 0 12px;
+    }
+    #header .header-right ul {
+        gap: 6px;
+    }
+    #header .header-btn i {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+    }
+    #header .user-avatar {
+        width: 30px;
+        height: 30px;
+    }
+    #header #WIKIForIcon {
+        width: 30px;
+        height: 30px;
+    }
+    #header .header-left {
+        gap: 8px;
+    }
+    #logo {
+        height: 36px;
+        width: 36px;
     }
     /* 搜索框只显示图标 */
     #header .header-center {
@@ -849,6 +885,27 @@ input {
     width: 30px;
     height: 30px;
     background: inherit;
+}
+
+/* 移动端弹窗适配 */
+@media (max-width: 480px) {
+    #WindowsCardWithCenterSreen .windows-card {
+        min-width: auto;
+        width: 92%;
+        padding: 16px;
+        border-radius: 12px;
+    }
+    #WindowsCardWithCenterSreen .windows-card-close {
+        top: 12px;
+        right: 12px;
+        width: 26px;
+        height: 26px;
+        font-size: 18px;
+    }
+    #WindowsCardWithCenterSreen .windows-card h3 {
+        font-size: 18px;
+        margin: 0 0 16px 0;
+    }
 }
 
 /* ===== 彩蛋卡片自动换行样式 ===== */
