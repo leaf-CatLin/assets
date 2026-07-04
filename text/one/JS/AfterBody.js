@@ -645,11 +645,7 @@ function ShowUserProfileDetail() {
 
 function ClickUserProfileAge() {
     if (!__profileCurrentUser) return;
-    if (__isProfileOwner()) {
-        ShowUserProfileEdit();
-    } else {
-        ShowUserProfileDetail();
-    }
+    ShowUserProfileDetail();
 }
 
 function ShowUserProfileEdit() {
