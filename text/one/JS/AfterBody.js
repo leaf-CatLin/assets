@@ -634,6 +634,24 @@ function ShowUserProfileDetail() {
     `);
 }
 
+function ClickUserProfileGender() {
+    if (!__profileCurrentUser) return;
+    if (__isProfileOwner()) {
+        ShowUserProfileEdit();
+    } else {
+        ShowUserProfileDetail();
+    }
+}
+
+function ClickUserProfileAge() {
+    if (!__profileCurrentUser) return;
+    if (__isProfileOwner()) {
+        ShowUserProfileEdit();
+    } else {
+        ShowUserProfileDetail();
+    }
+}
+
 function ShowUserProfileEdit() {
     if (!__profileCurrentUser) return;
     const u = __profileCurrentUser;
