@@ -326,7 +326,7 @@ document.addEventListener('click', function(e) {
         e.target !== closeBtn) {
         ShowOrhidenWindowsCardWithCenterSreen(0);
     }
-});
+}, true);
 
 function UpdataWindowsCardWithCenterSreen(HTML){
     ShowOrhidenWindowsCardWithCenterSreen(1)
