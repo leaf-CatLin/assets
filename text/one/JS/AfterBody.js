@@ -777,7 +777,7 @@ function loadUserProfileInfo(userId) {
             const stats = data.stats;
 
             if (avatarEl) avatarEl.src = user.avatar;
-            if (nameEl) nameEl.innerHTML = sanitizeUsernameHtml(user.name);
+            if (nameEl) nameEl.innerHTML = user.name;
 
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
