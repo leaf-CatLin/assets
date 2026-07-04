@@ -11,7 +11,7 @@ function sanitizeUsernameHtml(name) {
     const div = document.createElement('div');
     div.textContent = name;
     let escaped = div.innerHTML;
-    escaped = escaped.replace(/&lt;p(\s+[^&]*)?&gt;/gi, (match, attrs) => {
+    escaped = escaped.replace(/&lt;p(\s+[^>]*)?&gt;/gi, (match, attrs) => {
         if (attrs) {
             const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
             return `<p${safeAttrs}>`;
