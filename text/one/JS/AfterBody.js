@@ -549,48 +549,177 @@ function initUserProfilePage() {
 }
 
 function initAgeDetailCard() {
+    const nameEl = document.getElementById('user-profile-name');
+    const genderEl = document.getElementById('user-profile-gender');
     const ageEl = document.getElementById('user-profile-age');
     const overlay = document.getElementById('age-detail-overlay');
     const card = document.getElementById('age-detail-card');
     const closeBtn = document.getElementById('age-detail-close');
     const body = document.getElementById('age-detail-body');
-    if (!ageEl || !overlay || !card || !closeBtn || !body) return;
+    if (!overlay || !card || !closeBtn || !body) return;
 
     let currentUserData = null;
-    window.__setAgeDetailUser = (u) => { currentUserData = u; };
+    let currentUserId = null;
+    window.__setAgeDetailUser = (u, uid) => { currentUserData = u; currentUserId = uid; };
 
-    ageEl.addEventListener('click', () => {
+    function isOwner() {
+        return currentUserId && window.UserId && String(currentUserId) === String(window.UserId);
+    }
+
+    function genderText(g) {
+        return g === 1 || g === "1" ? '男' : g === 2 || g === "2" ? '女' : '保密';
+    }
+    function genderIcon(g) {
+        return g === 1 || g === "1" ? 'fa-mars' : g === 2 || g === "2" ? 'fa-venus' : 'fa-user';
+    }
+    function ageDisplay(age) {
+        if (!age) return '保密';
+        const d = new Date(age);
+        if (!isNaN(d.getTime())) {
+            const now = new Date();
+            let a = now.getFullYear() - d.getFullYear();
+            const m = now.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+            return a >= 0 && a < 150 ? a + ' 岁' : '保密';
+        }
+        const n = parseInt(age, 10);
+        return isNaN(n) ? '保密' : n + ' 岁';
+    }
+
+    function openCard(html) {
+        body.innerHTML = html;
+        overlay.classList.add('active');
+        card.classList.add('active');
+    }
+    function closeCard() {
+        overlay.classList.remove('active');
+        card.classList.remove('active');
+    }
+    closeBtn.addEventListener('click', closeCard);
+    overlay.addEventListener('click', closeCard);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCard();
+    });
+
+    function saveProfile(Info, callback) {
+        fetch('/api/users/change', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Info })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                if (callback) callback();
+                if (currentUserData) {
+                    for (const k in Info) {
+                        if (k === 'Name') currentUserData.name = Info[k];
+                        else currentUserData[k.toLowerCase()] = Info[k];
+                    }
+                }
+            } else {
+                alert(data.message || '保存失败');
+            }
+        })
+        .catch(() => alert('网络错误'));
+    }
+
+    function showNameDetail() {
         if (!currentUserData) return;
-        const age = currentUserData.age;
-        const gender = currentUserData.gender === 1 || currentUserData.gender === "1" ? '男'
-            : currentUserData.gender === 2 || currentUserData.gender === "2" ? '女' : '保密';
-        const joined = currentUserData.created_at
-            ? new Date(currentUserData.created_at).toLocaleDateString('zh-CN')
-            : '-';
-        const lastLogin = currentUserData.last_login
-            ? new Date(currentUserData.last_login).toLocaleDateString('zh-CN')
-            : '-';
+        const u = currentUserData;
+        const gender = genderText(u.gender);
+        const ageStr = ageDisplay(u.age);
+        const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('zh-CN') : '-';
+        const lastLogin = u.last_login ? new Date(u.last_login).toLocaleDateString('zh-CN') : '-';
+        const editBtn = isOwner()
+            ? `<button class="age-detail-edit-btn" id="detail-edit-btn"><i class="fa fa-pencil"></i> 编辑</button>` : '';
 
-        body.innerHTML = `
-            <h3><i class="fa fa-birthday-cake"></i> 个人详情</h3>
-            <div class="age-detail-row"><span class="label">年龄</span><span class="value">${age ? age + ' 岁' : '保密'}</span></div>
+        openCard(`
+            <h3><i class="fa fa-id-card-o"></i> 个人详情${editBtn}</h3>
+            <div class="age-detail-row"><span class="label">用户名</span><span class="value">${escapeHtml(u.name || '')}</span></div>
+            <div class="age-detail-row"><span class="label">年龄</span><span class="value">${ageStr}</span></div>
             <div class="age-detail-row"><span class="label">性别</span><span class="value">${gender}</span></div>
             <div class="age-detail-row"><span class="label">注册时间</span><span class="value">${joined}</span></div>
             <div class="age-detail-row"><span class="label">最后登录</span><span class="value">${lastLogin}</span></div>
-        `;
-        overlay.classList.add('active');
-        card.classList.add('active');
-    });
+        `);
 
-    const close = () => {
-        overlay.classList.remove('active');
-        card.classList.remove('active');
-    };
-    closeBtn.addEventListener('click', close);
-    overlay.addEventListener('click', close);
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close();
-    });
+        const editBtnEl = document.getElementById('detail-edit-btn');
+        if (editBtnEl) editBtnEl.addEventListener('click', showEditForm);
+    }
+
+    function showEditForm() {
+        if (!currentUserData) return;
+        const u = currentUserData;
+        const g = u.gender;
+        const ageVal = u.age || '';
+        openCard(`
+            <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
+            <div class="age-detail-edit-group">
+                <label>性别</label>
+                <div class="gender-options" id="gender-options">
+                    <button class="gender-opt ${g == 1 ? 'active' : ''}" data-gender="1"><i class="fa fa-mars"></i> 男</button>
+                    <button class="gender-opt ${g == 2 ? 'active' : ''}" data-gender="2"><i class="fa fa-venus"></i> 女</button>
+                    <button class="gender-opt ${g != 1 && g != 2 ? 'active' : ''}" data-gender="0"><i class="fa fa-user"></i> 保密</button>
+                </div>
+            </div>
+            <div class="age-detail-edit-group">
+                <label>出生日期</label>
+                <input type="date" id="edit-birthday" value="${ageVal && !isNaN(new Date(ageVal).getTime()) ? ageVal.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
+            </div>
+            <div class="age-detail-actions">
+                <button class="age-detail-cancel" id="edit-cancel">取消</button>
+                <button class="age-detail-save" id="edit-save">保存</button>
+            </div>
+        `);
+
+        let selectedGender = g;
+        document.querySelectorAll('.gender-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.gender-opt').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedGender = btn.dataset.gender;
+            });
+        });
+
+        document.getElementById('edit-cancel').addEventListener('click', showNameDetail);
+        document.getElementById('edit-save').addEventListener('click', () => {
+            const birthday = document.getElementById('edit-birthday').value;
+            const Info = {};
+            if (selectedGender !== undefined && selectedGender !== null) {
+                Info.gender = parseInt(selectedGender, 10);
+            }
+            if (birthday) {
+                Info.age = birthday;
+            }
+            if (Object.keys(Info).length === 0) {
+                alert('未修改任何内容');
+                return;
+            }
+            saveProfile(Info, () => {
+                if (genderEl) {
+                    genderEl.innerHTML = `<i class="fa ${genderIcon(Info.gender !== undefined ? Info.gender : currentUserData.gender)}"></i> ${genderText(Info.gender !== undefined ? Info.gender : currentUserData.gender)}`;
+                }
+                if (ageEl) {
+                    ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${ageDisplay(Info.age || currentUserData.age)}`;
+                }
+                showNameDetail();
+            });
+        });
+    }
+
+    function showGenderQuickEdit() {
+        if (!isOwner()) { showNameDetail(); return; }
+        showEditForm();
+    }
+
+    function showAgeQuickEdit() {
+        if (!isOwner()) { showNameDetail(); return; }
+        showEditForm();
+    }
+
+    if (nameEl) nameEl.addEventListener('click', showNameDetail);
+    if (genderEl) genderEl.addEventListener('click', showGenderQuickEdit);
+    if (ageEl) ageEl.addEventListener('click', showAgeQuickEdit);
 }
 
 function loadUserProfileInfo(userId) {
@@ -651,13 +780,28 @@ function loadUserProfileInfo(userId) {
             }
 
             if (genderEl) {
-                const genderText = user.gender === 1 ? '男' : user.gender === "1" ? '男' : user.gender === 2 ? '女' : user.gender === "2" ? '女' : '保密';
-                const genderIcon = user.gender === 1 ? 'fa-mars' : user.gender === "1" ? 'fa-mars' : user.gender === 2 ? 'fa-venus' : user.gender === "2" ? 'fa-venus' : 'fa-user';
-                genderEl.innerHTML = `<i class="fa ${genderIcon}"></i> ${genderText}`;
+                const g = user.gender;
+                const gText = g === 1 || g === "1" ? '男' : g === 2 || g === "2" ? '女' : '保密';
+                const gIcon = g === 1 || g === "1" ? 'fa-mars' : g === 2 || g === "2" ? 'fa-venus' : 'fa-user';
+                genderEl.innerHTML = `<i class="fa ${gIcon}"></i> ${gText}`;
             }
 
             if (ageEl) {
-                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${user.age ? user.age + '岁' : '保密'}`;
+                let ageStr = '保密';
+                if (user.age) {
+                    const d = new Date(user.age);
+                    if (!isNaN(d.getTime())) {
+                        const now = new Date();
+                        let a = now.getFullYear() - d.getFullYear();
+                        const m = now.getMonth() - d.getMonth();
+                        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+                        if (a >= 0 && a < 150) ageStr = a + ' 岁';
+                    } else {
+                        const n = parseInt(user.age, 10);
+                        if (!isNaN(n)) ageStr = n + ' 岁';
+                    }
+                }
+                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${ageStr}`;
             }
 
             if (joinedEl && user.created_at) {
@@ -686,7 +830,7 @@ function loadUserProfileInfo(userId) {
             if (totalViewsEl && stats) totalViewsEl.innerText = stats.total_views;
 
             if (typeof window.__setAgeDetailUser === 'function') {
-                window.__setAgeDetailUser(user);
+                window.__setAgeDetailUser(user, userId);
             }
         })
         .catch(err => {

@@ -2112,6 +2112,16 @@ input {
     background-color: var(--color-bg-secondary, rgba(59, 130, 246, 0.08));
 }
 
+.user-name-clickable {
+    cursor: pointer;
+    transition: color 0.2s ease;
+    border-radius: 6px;
+}
+
+.user-name-clickable:hover {
+    color: var(--color-primary, #3b82f6);
+}
+
 .age-detail-overlay {
     display: none;
     position: fixed;
@@ -2206,6 +2216,104 @@ input {
 .age-detail-row .value {
     color: var(--color-text-primary, #1f2937);
     font-weight: 500;
+}
+
+.age-detail-edit-btn {
+    margin-left: auto;
+    padding: 4px 12px;
+    font-size: 13px;
+    background: var(--color-primary, #3b82f6);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.age-detail-edit-btn:hover {
+    opacity: 0.85;
+}
+
+.age-detail-edit-group {
+    margin-bottom: 16px;
+}
+
+.age-detail-edit-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--color-text-secondary, #6b7280);
+    font-size: 14px;
+}
+
+.age-detail-edit-group input[type="date"] {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-divider, #e5e7eb);
+    border-radius: 6px;
+    background: var(--color-bg-primary, #fff);
+    color: var(--color-text-primary, #1f2937);
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.gender-options {
+    display: flex;
+    gap: 8px;
+}
+
+.gender-opt {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-divider, #e5e7eb);
+    background: var(--color-bg-primary, #fff);
+    color: var(--color-text-secondary, #6b7280);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.gender-opt:hover {
+    border-color: var(--color-primary, #3b82f6);
+    color: var(--color-primary, #3b82f6);
+}
+
+.gender-opt.active {
+    background: var(--color-primary, #3b82f6);
+    color: #fff;
+    border-color: var(--color-primary, #3b82f6);
+}
+
+.age-detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.age-detail-cancel,
+.age-detail-save {
+    padding: 8px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    border: none;
+    transition: opacity 0.2s ease;
+}
+
+.age-detail-cancel {
+    background: var(--color-bg-secondary, #f3f4f6);
+    color: var(--color-text-secondary, #6b7280);
+}
+
+.age-detail-save {
+    background: var(--color-primary, #3b82f6);
+    color: #fff;
+}
+
+.age-detail-cancel:hover,
+.age-detail-save:hover {
+    opacity: 0.85;
 }
 
 .user-vip-icon {
