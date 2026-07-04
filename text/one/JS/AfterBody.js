@@ -713,47 +713,59 @@ function __selectGenderEdit(val, btn) {
 function SaveUserProfileEdit() {
     const dateEl = document.getElementById('edit-birthday');
     const dateVal = dateEl ? dateEl.value : '';
-    const Info = {};
-    if (__editSelectedGender !== undefined && __editSelectedGender !== null) {
-        Info.gender = parseInt(__editSelectedGender, 10);
-    }
-    if (dateVal) {
-        Info.age = dateVal;
-    }
-    if (Object.keys(Info).length === 0) {
+    const hasGender = __editSelectedGender !== undefined && __editSelectedGender !== null;
+    const hasAge = !!dateVal;
+    if (!hasGender && !hasAge) {
         alert('未修改任何内容');
         return;
     }
-    fetch('/api/users/change', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ Info })
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.success) {
+    const tasks = [];
+    if (hasGender) {
+        tasks.push({ gender: parseInt(__editSelectedGender, 10) });
+    }
+    if (hasAge) {
+        const parts = dateVal.split('-');
+        const fmtAge = `${parts[0]}|${parts[1]}|${parts[2]}`;
+        tasks.push({ age: fmtAge });
+    }
+    const doNext = (idx) => {
+        if (idx >= tasks.length) {
             if (__profileCurrentUser) {
-            for (const k in Info) {
-                if (k === 'Name') __profileCurrentUser.name = Info[k];
-                else __profileCurrentUser[k.toLowerCase()] = Info[k];
+                const genderEl = document.getElementById('user-profile-gender');
+                const ageEl = document.getElementById('user-profile-age');
+                if (genderEl) {
+                    genderEl.innerHTML = `<i class="fa ${__profileGenderIcon(__profileCurrentUser.gender)}"></i> ${__profileGenderText(__profileCurrentUser.gender)}`;
+                }
+                if (ageEl) {
+                    ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(__profileCurrentUser.age)}`;
+                }
+                ShowUserProfileDetail();
             }
-            const genderEl = document.getElementById('user-profile-gender');
-            const ageEl = document.getElementById('user-profile-age');
-            if (genderEl) {
-                const newG = Info.gender !== undefined ? Info.gender : __profileCurrentUser.gender;
-                genderEl.innerHTML = `<i class="fa ${__profileGenderIcon(newG)}"></i> ${__profileGenderText(newG)}`;
-            }
-            if (ageEl) {
-                const newAge = Info.age || __profileCurrentUser.age;
-                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(newAge)}`;
-            }
-            ShowUserProfileDetail();
+            return;
         }
-        } else {
-            alert(data.message || '保存失败');
-        }
-    })
-    .catch(() => alert('网络错误'));
+        const Info = tasks[idx];
+        fetch('/api/users/change', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Info })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                if (__profileCurrentUser) {
+                    for (const k in Info) {
+                        if (k === 'Name') __profileCurrentUser.name = Info[k];
+                        else __profileCurrentUser[k.toLowerCase()] = Info[k];
+                    }
+                }
+                doNext(idx + 1);
+            } else {
+                alert(data.message || '保存失败');
+            }
+        })
+        .catch(() => alert('网络错误'));
+    };
+    doNext(0);
 }
 
 function loadUserProfileInfo(userId) {
