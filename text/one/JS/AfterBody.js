@@ -643,15 +643,6 @@ function ShowUserProfileDetail() {
     `);
 }
 
-function ClickUserProfileGender() {
-    if (!__profileCurrentUser) return;
-    if (__isProfileOwner()) {
-        ShowUserProfileEdit();
-    } else {
-        ShowUserProfileDetail();
-    }
-}
-
 function ClickUserProfileAge() {
     if (!__profileCurrentUser) return;
     if (__isProfileOwner()) {
@@ -665,8 +656,8 @@ function ShowUserProfileEdit() {
     if (!__profileCurrentUser) return;
     const u = __profileCurrentUser;
     const g = u.gender;
+    __editSelectedGender = null;
     const rawAge = u.age || '';
-    // 把 yyyy|mm|dd 转成 yyyy-mm-dd 用于 date input 回填
     let dateVal = '';
     const s = String(rawAge).trim();
     if (/^\d{8}$/.test(s)) {
