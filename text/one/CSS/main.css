@@ -2109,7 +2109,7 @@ input {
 
 .user-meta-clickable:hover {
     color: var(--color-primary, #3b82f6);
-    background-color: var(--color-bg-secondary, rgba(59, 130, 246, 0.08));
+    background-color: var(--color-bg-item-hover, rgba(59, 130, 246, 0.08));
 }
 
 .user-name-clickable {
@@ -2147,7 +2147,7 @@ input {
     max-width: 90vw;
     max-height: 80vh;
     overflow-y: auto;
-    background: var(--color-bg-primary, #fff);
+    background: var(--color-bg-card, #fff);
     color: var(--color-text-primary, #1f2937);
     border: 1px solid var(--color-border-divider, #e5e7eb);
     border-radius: 12px;
@@ -2181,7 +2181,7 @@ input {
 
 .age-detail-close:hover {
     color: var(--color-text-primary, #1f2937);
-    background-color: var(--color-bg-secondary, #f3f4f6);
+    background-color: var(--color-bg-item-active, #f3f4f6);
 }
 
 .age-detail-body {
@@ -2250,7 +2250,7 @@ input {
     padding: 8px 12px;
     border: 1px solid var(--color-border-divider, #e5e7eb);
     border-radius: 6px;
-    background: var(--color-bg-primary, #fff);
+    background: var(--color-bg-card, #fff);
     color: var(--color-text-primary, #1f2937);
     font-size: 14px;
     box-sizing: border-box;
@@ -2265,7 +2265,7 @@ input {
     flex: 1;
     padding: 8px 12px;
     border: 1px solid var(--color-border-divider, #e5e7eb);
-    background: var(--color-bg-primary, #fff);
+    background: var(--color-bg-card, #fff);
     color: var(--color-text-secondary, #6b7280);
     border-radius: 6px;
     cursor: pointer;
@@ -2302,7 +2302,7 @@ input {
 }
 
 .age-detail-cancel {
-    background: var(--color-bg-secondary, #f3f4f6);
+    background: var(--color-bg-item-hover, #f3f4f6);
     color: var(--color-text-secondary, #6b7280);
 }
 
