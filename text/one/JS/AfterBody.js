@@ -708,13 +708,11 @@ function initAgeDetailCard() {
     }
 
     function showGenderQuickEdit() {
-        if (!isOwner()) { showNameDetail(); return; }
-        showEditForm();
+        showNameDetail();
     }
 
     function showAgeQuickEdit() {
-        if (!isOwner()) { showNameDetail(); return; }
-        showEditForm();
+        showNameDetail();
     }
 
     if (nameEl) nameEl.addEventListener('click', showNameDetail);
