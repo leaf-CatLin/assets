@@ -577,7 +577,21 @@ function __profileGenderIcon(g) {
 
 function __profileAgeDisplay(age) {
     if (!age) return '保密';
-    const d = new Date(age);
+    const s = String(age);
+    // yyyy|mm|dd 格式
+    const parts = s.split('|');
+    if (parts.length === 3) {
+        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        if (!isNaN(d.getTime())) {
+            const now = new Date();
+            let a = now.getFullYear() - d.getFullYear();
+            const m = now.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+            return a >= 0 && a < 150 ? a + ' 岁' : '保密';
+        }
+    }
+    // 兼容日期字符串
+    const d = new Date(s);
     if (!isNaN(d.getTime())) {
         const now = new Date();
         let a = now.getFullYear() - d.getFullYear();
@@ -585,7 +599,8 @@ function __profileAgeDisplay(age) {
         if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
         return a >= 0 && a < 150 ? a + ' 岁' : '保密';
     }
-    const n = parseInt(age, 10);
+    // 兼容纯数字年龄
+    const n = parseInt(s, 10);
     return isNaN(n) ? '保密' : n + ' 岁';
 }
 
@@ -656,7 +671,15 @@ function ShowUserProfileEdit() {
     if (!__profileCurrentUser) return;
     const u = __profileCurrentUser;
     const g = u.gender;
-    const ageVal = u.age || '';
+    const rawAge = u.age || '';
+    // 把 yyyy|mm|dd 转成 yyyy-mm-dd 用于 date input 回填
+    let dateVal = '';
+    const parts = String(rawAge).split('|');
+    if (parts.length === 3) {
+        dateVal = `${parts[0]}-${parts[1]}-${parts[2]}`;
+    } else if (rawAge && !isNaN(new Date(rawAge).getTime())) {
+        dateVal = rawAge.split('T')[0];
+    }
     UpdataWindowsCardWithCenterSreen(`
         ${__profileDetailStyles()}
         <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
@@ -670,7 +693,7 @@ function ShowUserProfileEdit() {
         </div>
         <div class="age-detail-edit-group">
             <label>出生日期</label>
-            <input type="date" id="edit-birthday" value="${ageVal && !isNaN(new Date(ageVal).getTime()) ? ageVal.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
+            <input type="date" id="edit-birthday" value="${dateVal}" max="${new Date().toISOString().split('T')[0]}" />
         </div>
         <div class="age-detail-actions">
             <button class="age-detail-cancel" onclick="ShowUserProfileDetail()">取消</button>
@@ -688,14 +711,14 @@ function __selectGenderEdit(val, btn) {
 }
 
 function SaveUserProfileEdit() {
-    const birthdayEl = document.getElementById('edit-birthday');
-    const birthday = birthdayEl ? birthdayEl.value : '';
+    const dateEl = document.getElementById('edit-birthday');
+    const dateVal = dateEl ? dateEl.value : '';
     const Info = {};
     if (__editSelectedGender !== undefined && __editSelectedGender !== null) {
         Info.gender = parseInt(__editSelectedGender, 10);
     }
-    if (birthday) {
-        Info.age = birthday;
+    if (dateVal) {
+        Info.age = dateVal;
     }
     if (Object.keys(Info).length === 0) {
         alert('未修改任何内容');
@@ -798,21 +821,7 @@ function loadUserProfileInfo(userId) {
             }
 
             if (ageEl) {
-                let ageStr = '保密';
-                if (user.age) {
-                    const d = new Date(user.age);
-                    if (!isNaN(d.getTime())) {
-                        const now = new Date();
-                        let a = now.getFullYear() - d.getFullYear();
-                        const m = now.getMonth() - d.getMonth();
-                        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
-                        if (a >= 0 && a < 150) ageStr = a + ' 岁';
-                    } else {
-                        const n = parseInt(user.age, 10);
-                        if (!isNaN(n)) ageStr = n + ' 岁';
-                    }
-                }
-                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${ageStr}`;
+                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(user.age)}`;
             }
 
             if (joinedEl && user.created_at) {
