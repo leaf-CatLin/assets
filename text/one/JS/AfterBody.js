@@ -545,6 +545,52 @@ function initUserProfilePage() {
 
     loadUserProfileInfo(userId);
     loadUserProfilePosts(userId);
+    initAgeDetailCard();
+}
+
+function initAgeDetailCard() {
+    const ageEl = document.getElementById('user-profile-age');
+    const overlay = document.getElementById('age-detail-overlay');
+    const card = document.getElementById('age-detail-card');
+    const closeBtn = document.getElementById('age-detail-close');
+    const body = document.getElementById('age-detail-body');
+    if (!ageEl || !overlay || !card || !closeBtn || !body) return;
+
+    let currentUserData = null;
+    window.__setAgeDetailUser = (u) => { currentUserData = u; };
+
+    ageEl.addEventListener('click', () => {
+        if (!currentUserData) return;
+        const age = currentUserData.age;
+        const gender = currentUserData.gender === 1 || currentUserData.gender === "1" ? '男'
+            : currentUserData.gender === 2 || currentUserData.gender === "2" ? '女' : '保密';
+        const joined = currentUserData.created_at
+            ? new Date(currentUserData.created_at).toLocaleDateString('zh-CN')
+            : '-';
+        const lastLogin = currentUserData.last_login
+            ? new Date(currentUserData.last_login).toLocaleDateString('zh-CN')
+            : '-';
+
+        body.innerHTML = `
+            <h3><i class="fa fa-birthday-cake"></i> 个人详情</h3>
+            <div class="age-detail-row"><span class="label">年龄</span><span class="value">${age ? age + ' 岁' : '保密'}</span></div>
+            <div class="age-detail-row"><span class="label">性别</span><span class="value">${gender}</span></div>
+            <div class="age-detail-row"><span class="label">注册时间</span><span class="value">${joined}</span></div>
+            <div class="age-detail-row"><span class="label">最后登录</span><span class="value">${lastLogin}</span></div>
+        `;
+        overlay.classList.add('active');
+        card.classList.add('active');
+    });
+
+    const close = () => {
+        overlay.classList.remove('active');
+        card.classList.remove('active');
+    };
+    closeBtn.addEventListener('click', close);
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+    });
 }
 
 function loadUserProfileInfo(userId) {
@@ -638,6 +684,10 @@ function loadUserProfileInfo(userId) {
             if (postCountEl && stats) postCountEl.innerText = stats.post_count;
             if (totalLikesEl && stats) totalLikesEl.innerText = stats.total_likes;
             if (totalViewsEl && stats) totalViewsEl.innerText = stats.total_views;
+
+            if (typeof window.__setAgeDetailUser === 'function') {
+                window.__setAgeDetailUser(user);
+            }
         })
         .catch(err => {
             console.error('加载用户信息失败:', err);
