@@ -553,197 +553,166 @@ function initAgeDetailCard() {
     const genderEl = document.getElementById('user-profile-gender');
     const ageEl = document.getElementById('user-profile-age');
     if (!nameEl && !genderEl && !ageEl) return;
+}
 
-    let currentUserData = null;
-    let currentUserId = null;
-    window.__setAgeDetailUser = (u, uid) => { currentUserData = u; currentUserId = uid; };
+let __profileCurrentUser = null;
+let __profileUserId = null;
 
-    function isOwner() {
-        return currentUserId && window.UserId && String(currentUserId) === String(window.UserId);
-    }
+function __setProfileUser(u, uid) {
+    __profileCurrentUser = u;
+    __profileUserId = uid;
+}
 
-    function genderText(g) {
-        return g === 1 || g === "1" ? '男' : g === 2 || g === "2" ? '女' : '保密';
-    }
-    function genderIcon(g) {
-        return g === 1 || g === "1" ? 'fa-mars' : g === 2 || g === "2" ? 'fa-venus' : 'fa-user';
-    }
-    function ageDisplay(age) {
-        if (!age) return '保密';
-        const d = new Date(age);
-        if (!isNaN(d.getTime())) {
-            const now = new Date();
-            let a = now.getFullYear() - d.getFullYear();
-            const m = now.getMonth() - d.getMonth();
-            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
-            return a >= 0 && a < 150 ? a + ' 岁' : '保密';
-        }
-        const n = parseInt(age, 10);
-        return isNaN(n) ? '保密' : n + ' 岁';
-    }
+function __isProfileOwner() {
+    return __profileUserId && window.UserId && String(__profileUserId) === String(window.UserId);
+}
 
-    function openCard(html) {
-        UpdataWindowsCardWithCenterSreen(html);
-    }
-    function closeCard() {
-        ShowOrhidenWindowsCardWithCenterSreen(0);
-    }
+function __profileGenderText(g) {
+    return g === 1 || g === "1" ? '男' : g === 2 || g === "2" ? '女' : '保密';
+}
 
-    function saveProfile(Info, callback) {
-        fetch('/api/users/change', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ Info })
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                if (callback) callback();
-                if (currentUserData) {
-                    for (const k in Info) {
-                        if (k === 'Name') currentUserData.name = Info[k];
-                        else currentUserData[k.toLowerCase()] = Info[k];
-                    }
-                }
-            } else {
-                alert(data.message || '保存失败');
+function __profileGenderIcon(g) {
+    return g === 1 || g === "1" ? 'fa-mars' : g === 2 || g === "2" ? 'fa-venus' : 'fa-user';
+}
+
+function __profileAgeDisplay(age) {
+    if (!age) return '保密';
+    const d = new Date(age);
+    if (!isNaN(d.getTime())) {
+        const now = new Date();
+        let a = now.getFullYear() - d.getFullYear();
+        const m = now.getMonth() - d.getMonth();
+        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+        return a >= 0 && a < 150 ? a + ' 岁' : '保密';
+    }
+    const n = parseInt(age, 10);
+    return isNaN(n) ? '保密' : n + ' 岁';
+}
+
+function __profileDetailStyles() {
+    return `
+        <style>
+            .age-detail-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--color-border-divider,#e5e7eb);font-size:14px;}
+            .age-detail-row:last-child{border-bottom:none;}
+            .age-detail-row .label{color:var(--color-text-secondary,#6b7280);}
+            .age-detail-row .value{color:var(--color-text-primary,#1f2937);font-weight:500;}
+            .age-detail-edit-btn{margin-left:auto;padding:4px 12px;font-size:13px;background:var(--color-primary,#3b82f6);color:#fff;border:none;border-radius:6px;cursor:pointer;transition:opacity 0.2s;float:right;}
+            .age-detail-edit-btn:hover{opacity:0.85;}
+            .age-detail-edit-group{margin-bottom:16px;}
+            .age-detail-edit-group label{display:block;margin-bottom:8px;color:var(--color-text-secondary,#6b7280);font-size:14px;}
+            .age-detail-edit-group input[type="date"]{width:100%;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;box-sizing:border-box;}
+            .gender-options{display:flex;gap:8px;}
+            .gender-opt{flex:1;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);background:var(--color-bg-card,#fff);color:var(--color-text-secondary,#6b7280);border-radius:6px;cursor:pointer;font-size:14px;transition:all 0.2s;}
+            .gender-opt:hover{border-color:var(--color-primary,#3b82f6);color:var(--color-primary,#3b82f6);}
+            .gender-opt.active{background:var(--color-primary,#3b82f6);color:#fff;border-color:var(--color-primary,#3b82f6);}
+            .age-detail-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+            .age-detail-cancel{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-bg-item-hover,#f3f4f6);color:var(--color-text-secondary,#6b7280);transition:opacity 0.2s;}
+            .age-detail-save{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-primary,#3b82f6);color:#fff;transition:opacity 0.2s;}
+            .age-detail-cancel:hover,.age-detail-save:hover{opacity:0.85;}
+        </style>
+    `;
+}
+
+function ShowUserProfileDetail() {
+    if (!__profileCurrentUser) return;
+    const u = __profileCurrentUser;
+    const gender = __profileGenderText(u.gender);
+    const ageStr = __profileAgeDisplay(u.age);
+    const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('zh-CN') : '-';
+    const lastLogin = u.last_login ? new Date(u.last_login).toLocaleDateString('zh-CN') : '-';
+    const editBtn = __isProfileOwner()
+        ? `<button class="age-detail-edit-btn" id="detail-edit-btn" onclick="ShowUserProfileEdit()"><i class="fa fa-pencil"></i> 编辑</button>` : '';
+
+    UpdataWindowsCardWithCenterSreen(`
+        ${__profileDetailStyles()}
+        <h3><i class="fa fa-id-card-o"></i> 个人详情${editBtn}</h3>
+        <div class="age-detail-row"><span class="label">用户名</span><span class="value">${escapeHtml(u.name || '')}</span></div>
+        <div class="age-detail-row"><span class="label">年龄</span><span class="value">${ageStr}</span></div>
+        <div class="age-detail-row"><span class="label">性别</span><span class="value">${gender}</span></div>
+        <div class="age-detail-row"><span class="label">注册时间</span><span class="value">${joined}</span></div>
+        <div class="age-detail-row"><span class="label">最后登录</span><span class="value">${lastLogin}</span></div>
+    `);
+}
+
+function ShowUserProfileEdit() {
+    if (!__profileCurrentUser) return;
+    const u = __profileCurrentUser;
+    const g = u.gender;
+    const ageVal = u.age || '';
+    UpdataWindowsCardWithCenterSreen(`
+        ${__profileDetailStyles()}
+        <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
+        <div class="age-detail-edit-group">
+            <label>性别</label>
+            <div class="gender-options" id="gender-options">
+                <button class="gender-opt ${g == 1 ? 'active' : ''}" data-gender="1" onclick="__selectGenderEdit(1, this)"><i class="fa fa-mars"></i> 男</button>
+                <button class="gender-opt ${g == 2 ? 'active' : ''}" data-gender="2" onclick="__selectGenderEdit(2, this)"><i class="fa fa-venus"></i> 女</button>
+                <button class="gender-opt ${g != 1 && g != 2 ? 'active' : ''}" data-gender="0" onclick="__selectGenderEdit(0, this)"><i class="fa fa-user"></i> 保密</button>
+            </div>
+        </div>
+        <div class="age-detail-edit-group">
+            <label>出生日期</label>
+            <input type="date" id="edit-birthday" value="${ageVal && !isNaN(new Date(ageVal).getTime()) ? ageVal.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
+        </div>
+        <div class="age-detail-actions">
+            <button class="age-detail-cancel" onclick="ShowUserProfileDetail()">取消</button>
+            <button class="age-detail-save" onclick="SaveUserProfileEdit()">保存</button>
+        </div>
+    `);
+}
+
+let __editSelectedGender = null;
+
+function __selectGenderEdit(val, btn) {
+    __editSelectedGender = val;
+    document.querySelectorAll('.gender-opt').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+function SaveUserProfileEdit() {
+    const birthdayEl = document.getElementById('edit-birthday');
+    const birthday = birthdayEl ? birthdayEl.value : '';
+    const Info = {};
+    if (__editSelectedGender !== undefined && __editSelectedGender !== null) {
+        Info.gender = parseInt(__editSelectedGender, 10);
+    }
+    if (birthday) {
+        Info.age = birthday;
+    }
+    if (Object.keys(Info).length === 0) {
+        alert('未修改任何内容');
+        return;
+    }
+    fetch('/api/users/change', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ Info })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            if (__profileCurrentUser) {
+            for (const k in Info) {
+                if (k === 'Name') __profileCurrentUser.name = Info[k];
+                else __profileCurrentUser[k.toLowerCase()] = Info[k];
             }
-        })
-        .catch(() => alert('网络错误'));
-    }
-
-    function showNameDetail() {
-        if (!currentUserData) return;
-        const u = currentUserData;
-        const gender = genderText(u.gender);
-        const ageStr = ageDisplay(u.age);
-        const joined = u.created_at ? new Date(u.created_at).toLocaleDateString('zh-CN') : '-';
-        const lastLogin = u.last_login ? new Date(u.last_login).toLocaleDateString('zh-CN') : '-';
-        const editBtn = isOwner()
-            ? `<button class="age-detail-edit-btn" id="detail-edit-btn"><i class="fa fa-pencil"></i> 编辑</button>` : '';
-
-        openCard(`
-            <style>
-                .age-detail-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--color-border-divider,#e5e7eb);font-size:14px;}
-                .age-detail-row:last-child{border-bottom:none;}
-                .age-detail-row .label{color:var(--color-text-secondary,#6b7280);}
-                .age-detail-row .value{color:var(--color-text-primary,#1f2937);font-weight:500;}
-                .age-detail-edit-btn{margin-left:auto;padding:4px 12px;font-size:13px;background:var(--color-primary,#3b82f6);color:#fff;border:none;border-radius:6px;cursor:pointer;transition:opacity 0.2s;float:right;}
-                .age-detail-edit-btn:hover{opacity:0.85;}
-                .age-detail-edit-group{margin-bottom:16px;}
-                .age-detail-edit-group label{display:block;margin-bottom:8px;color:var(--color-text-secondary,#6b7280);font-size:14px;}
-                .age-detail-edit-group input[type="date"]{width:100%;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;box-sizing:border-box;}
-                .gender-options{display:flex;gap:8px;}
-                .gender-opt{flex:1;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);background:var(--color-bg-card,#fff);color:var(--color-text-secondary,#6b7280);border-radius:6px;cursor:pointer;font-size:14px;transition:all 0.2s;}
-                .gender-opt:hover{border-color:var(--color-primary,#3b82f6);color:var(--color-primary,#3b82f6);}
-                .gender-opt.active{background:var(--color-primary,#3b82f6);color:#fff;border-color:var(--color-primary,#3b82f6);}
-                .age-detail-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
-                .age-detail-cancel{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-bg-item-hover,#f3f4f6);color:var(--color-text-secondary,#6b7280);transition:opacity 0.2s;}
-                .age-detail-save{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-primary,#3b82f6);color:#fff;transition:opacity 0.2s;}
-                .age-detail-cancel:hover,.age-detail-save:hover{opacity:0.85;}
-            </style>
-            <h3><i class="fa fa-id-card-o"></i> 个人详情${editBtn}</h3>
-            <div class="age-detail-row"><span class="label">用户名</span><span class="value">${escapeHtml(u.name || '')}</span></div>
-            <div class="age-detail-row"><span class="label">年龄</span><span class="value">${ageStr}</span></div>
-            <div class="age-detail-row"><span class="label">性别</span><span class="value">${gender}</span></div>
-            <div class="age-detail-row"><span class="label">注册时间</span><span class="value">${joined}</span></div>
-            <div class="age-detail-row"><span class="label">最后登录</span><span class="value">${lastLogin}</span></div>
-        `);
-
-        setTimeout(() => {
-            const editBtnEl = document.getElementById('detail-edit-btn');
-            if (editBtnEl) editBtnEl.addEventListener('click', showEditForm);
-        }, 50);
-    }
-
-    function showEditForm() {
-        if (!currentUserData) return;
-        const u = currentUserData;
-        const g = u.gender;
-        const ageVal = u.age || '';
-        openCard(`
-            <style>
-                .age-detail-edit-group{margin-bottom:16px;}
-                .age-detail-edit-group label{display:block;margin-bottom:8px;color:var(--color-text-secondary,#6b7280);font-size:14px;}
-                .age-detail-edit-group input[type="date"]{width:100%;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;box-sizing:border-box;}
-                .gender-options{display:flex;gap:8px;}
-                .gender-opt{flex:1;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);background:var(--color-bg-card,#fff);color:var(--color-text-secondary,#6b7280);border-radius:6px;cursor:pointer;font-size:14px;transition:all 0.2s;}
-                .gender-opt:hover{border-color:var(--color-primary,#3b82f6);color:var(--color-primary,#3b82f6);}
-                .gender-opt.active{background:var(--color-primary,#3b82f6);color:#fff;border-color:var(--color-primary,#3b82f6);}
-                .age-detail-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
-                .age-detail-cancel{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-bg-item-hover,#f3f4f6);color:var(--color-text-secondary,#6b7280);transition:opacity 0.2s;}
-                .age-detail-save{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-primary,#3b82f6);color:#fff;transition:opacity 0.2s;}
-                .age-detail-cancel:hover,.age-detail-save:hover{opacity:0.85;}
-            </style>
-            <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
-            <div class="age-detail-edit-group">
-                <label>性别</label>
-                <div class="gender-options" id="gender-options">
-                    <button class="gender-opt ${g == 1 ? 'active' : ''}" data-gender="1"><i class="fa fa-mars"></i> 男</button>
-                    <button class="gender-opt ${g == 2 ? 'active' : ''}" data-gender="2"><i class="fa fa-venus"></i> 女</button>
-                    <button class="gender-opt ${g != 1 && g != 2 ? 'active' : ''}" data-gender="0"><i class="fa fa-user"></i> 保密</button>
-                </div>
-            </div>
-            <div class="age-detail-edit-group">
-                <label>出生日期</label>
-                <input type="date" id="edit-birthday" value="${ageVal && !isNaN(new Date(ageVal).getTime()) ? ageVal.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
-            </div>
-            <div class="age-detail-actions">
-                <button class="age-detail-cancel" id="edit-cancel">取消</button>
-                <button class="age-detail-save" id="edit-save">保存</button>
-            </div>
-        `);
-
-        setTimeout(() => {
-            let selectedGender = g;
-            document.querySelectorAll('.gender-opt').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.gender-opt').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    selectedGender = btn.dataset.gender;
-                });
-            });
-
-            document.getElementById('edit-cancel').addEventListener('click', showNameDetail);
-            document.getElementById('edit-save').addEventListener('click', () => {
-                const birthday = document.getElementById('edit-birthday').value;
-                const Info = {};
-                if (selectedGender !== undefined && selectedGender !== null) {
-                    Info.gender = parseInt(selectedGender, 10);
-                }
-                if (birthday) {
-                    Info.age = birthday;
-                }
-                if (Object.keys(Info).length === 0) {
-                    alert('未修改任何内容');
-                    return;
-                }
-                saveProfile(Info, () => {
-                    if (genderEl) {
-                        const newG = Info.gender !== undefined ? Info.gender : currentUserData.gender;
-                        genderEl.innerHTML = `<i class="fa ${genderIcon(newG)}"></i> ${genderText(newG)}`;
-                    }
-                    if (ageEl) {
-                        const newAge = Info.age || currentUserData.age;
-                        ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${ageDisplay(newAge)}`;
-                    }
-                    showNameDetail();
-                });
-            });
-        }, 50);
-    }
-
-    function showGenderQuickEdit() {
-        showNameDetail();
-    }
-
-    function showAgeQuickEdit() {
-        showNameDetail();
-    }
-
-    if (nameEl) nameEl.addEventListener('click', showNameDetail);
-    if (genderEl) genderEl.addEventListener('click', showGenderQuickEdit);
-    if (ageEl) ageEl.addEventListener('click', showAgeQuickEdit);
+            const genderEl = document.getElementById('user-profile-gender');
+            const ageEl = document.getElementById('user-profile-age');
+            if (genderEl) {
+                const newG = Info.gender !== undefined ? Info.gender : __profileCurrentUser.gender;
+                genderEl.innerHTML = `<i class="fa ${__profileGenderIcon(newG)}"></i> ${__profileGenderText(newG)}`;
+            }
+            if (ageEl) {
+                const newAge = Info.age || __profileCurrentUser.age;
+                ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(newAge)}`;
+            }
+            ShowUserProfileDetail();
+        }
+        } else {
+            alert(data.message || '保存失败');
+        }
+    })
+    .catch(() => alert('网络错误'));
 }
 
 function loadUserProfileInfo(userId) {
@@ -853,8 +822,8 @@ function loadUserProfileInfo(userId) {
             if (totalLikesEl && stats) totalLikesEl.innerText = stats.total_likes;
             if (totalViewsEl && stats) totalViewsEl.innerText = stats.total_views;
 
-            if (typeof window.__setAgeDetailUser === 'function') {
-                window.__setAgeDetailUser(user, userId);
+            if (typeof __setProfileUser === 'function') {
+                __setProfileUser(user, userId);
             }
         })
         .catch(err => {
