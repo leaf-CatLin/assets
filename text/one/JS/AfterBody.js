@@ -578,8 +578,20 @@ function __profileGenderIcon(g) {
 function __profileAgeDisplay(age) {
     if (!age) return '保密';
     const s = String(age);
-    // yyyy|mm|dd 格式
-    const parts = s.split('|');
+    // yyyy.mm.dd 格式
+    let parts = s.split('.');
+    if (parts.length === 3) {
+        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        if (!isNaN(d.getTime())) {
+            const now = new Date();
+            let a = now.getFullYear() - d.getFullYear();
+            const m = now.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+            return a >= 0 && a < 150 ? a + ' 岁' : '保密';
+        }
+    }
+    // yyyy|mm|dd 格式（兼容旧数据）
+    parts = s.split('|');
     if (parts.length === 3) {
         const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
         if (!isNaN(d.getTime())) {
@@ -674,11 +686,16 @@ function ShowUserProfileEdit() {
     const rawAge = u.age || '';
     // 把 yyyy|mm|dd 转成 yyyy-mm-dd 用于 date input 回填
     let dateVal = '';
-    const parts = String(rawAge).split('|');
+    const parts = String(rawAge).split('.');
     if (parts.length === 3) {
         dateVal = `${parts[0]}-${parts[1]}-${parts[2]}`;
-    } else if (rawAge && !isNaN(new Date(rawAge).getTime())) {
-        dateVal = rawAge.split('T')[0];
+    } else {
+        const p2 = String(rawAge).split('|');
+        if (p2.length === 3) {
+            dateVal = `${p2[0]}-${p2[1]}-${p2[2]}`;
+        } else if (rawAge && !isNaN(new Date(rawAge).getTime())) {
+            dateVal = rawAge.split('T')[0];
+        }
     }
     UpdataWindowsCardWithCenterSreen(`
         ${__profileDetailStyles()}
@@ -725,7 +742,7 @@ function SaveUserProfileEdit() {
     }
     if (hasAge) {
         const parts = dateVal.split('-');
-        const fmtAge = `${parts[0]}|${parts[1]}|${parts[2]}`;
+        const fmtAge = `${parts[0]}.${parts[1]}.${parts[2]}`;
         tasks.push({ age: fmtAge });
     }
     const doNext = (idx) => {
