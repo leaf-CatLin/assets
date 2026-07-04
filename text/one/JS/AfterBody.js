@@ -577,43 +577,25 @@ function __profileGenderIcon(g) {
 
 function __profileAgeDisplay(age) {
     if (!age) return '保密';
-    const s = String(age);
-    // yyyy.mm.dd 格式
-    let parts = s.split('.');
-    if (parts.length === 3) {
-        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-        if (!isNaN(d.getTime())) {
+    const s = String(age).trim();
+    // yyyymmdd 格式
+    if (/^\d{8}$/.test(s)) {
+        const y = parseInt(s.substring(0, 4), 10);
+        const m = parseInt(s.substring(4, 6), 10) - 1;
+        const d = parseInt(s.substring(6, 8), 10);
+        const dt = new Date(y, m, d);
+        if (!isNaN(dt.getTime())) {
             const now = new Date();
-            let a = now.getFullYear() - d.getFullYear();
-            const m = now.getMonth() - d.getMonth();
-            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+            let a = now.getFullYear() - dt.getFullYear();
+            const md = now.getMonth() - dt.getMonth();
+            if (md < 0 || (md === 0 && now.getDate() < dt.getDate())) a--;
             return a >= 0 && a < 150 ? a + ' 岁' : '保密';
         }
-    }
-    // yyyy|mm|dd 格式（兼容旧数据）
-    parts = s.split('|');
-    if (parts.length === 3) {
-        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-        if (!isNaN(d.getTime())) {
-            const now = new Date();
-            let a = now.getFullYear() - d.getFullYear();
-            const m = now.getMonth() - d.getMonth();
-            if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
-            return a >= 0 && a < 150 ? a + ' 岁' : '保密';
-        }
-    }
-    // 兼容日期字符串
-    const d = new Date(s);
-    if (!isNaN(d.getTime())) {
-        const now = new Date();
-        let a = now.getFullYear() - d.getFullYear();
-        const m = now.getMonth() - d.getMonth();
-        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
-        return a >= 0 && a < 150 ? a + ' 岁' : '保密';
     }
     // 兼容纯数字年龄
     const n = parseInt(s, 10);
-    return isNaN(n) ? '保密' : n + ' 岁';
+    if (!isNaN(n) && n >= 0 && n < 150) return n + ' 岁';
+    return '保密';
 }
 
 function __profileDetailStyles() {
@@ -686,16 +668,9 @@ function ShowUserProfileEdit() {
     const rawAge = u.age || '';
     // 把 yyyy|mm|dd 转成 yyyy-mm-dd 用于 date input 回填
     let dateVal = '';
-    const parts = String(rawAge).split('.');
-    if (parts.length === 3) {
-        dateVal = `${parts[0]}-${parts[1]}-${parts[2]}`;
-    } else {
-        const p2 = String(rawAge).split('|');
-        if (p2.length === 3) {
-            dateVal = `${p2[0]}-${p2[1]}-${p2[2]}`;
-        } else if (rawAge && !isNaN(new Date(rawAge).getTime())) {
-            dateVal = rawAge.split('T')[0];
-        }
+    const s = String(rawAge).trim();
+    if (/^\d{8}$/.test(s)) {
+        dateVal = `${s.substring(0, 4)}-${s.substring(4, 6)}-${s.substring(6, 8)}`;
     }
     UpdataWindowsCardWithCenterSreen(`
         ${__profileDetailStyles()}
@@ -742,7 +717,7 @@ function SaveUserProfileEdit() {
     }
     if (hasAge) {
         const parts = dateVal.split('-');
-        const fmtAge = `${parts[0]}.${parts[1]}.${parts[2]}`;
+        const fmtAge = `${parts[0]}${parts[1]}${parts[2]}`;
         tasks.push({ age: fmtAge });
     }
     const doNext = (idx) => {
