@@ -564,7 +564,7 @@ function __setProfileUser(u, uid) {
 }
 
 function __isProfileOwner() {
-    return __profileUserId && window.UserId && String(__profileUserId) === String(window.UserId);
+    return __profileUserId && UserId && String(__profileUserId) === String(UserId);
 }
 
 function __profileGenderText(g) {
