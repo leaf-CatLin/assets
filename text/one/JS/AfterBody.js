@@ -589,12 +589,12 @@ function __profileAgeDisplay(age) {
             let a = now.getFullYear() - dt.getFullYear();
             const md = now.getMonth() - dt.getMonth();
             if (md < 0 || (md === 0 && now.getDate() < dt.getDate())) a--;
-            return a >= 0 && a < 150 ? a + ' 岁' : '保密';
+            return a + ' 岁';
         }
     }
     // 兼容纯数字年龄
     const n = parseInt(s, 10);
-    if (!isNaN(n) && n >= 0 && n < 150) return n + ' 岁';
+    if (!isNaN(n)) return n + ' 岁';
     return '保密';
 }
 
@@ -609,7 +609,7 @@ function __profileDetailStyles() {
             .age-detail-edit-btn:hover{opacity:0.85;}
             .age-detail-edit-group{margin-bottom:16px;}
             .age-detail-edit-group label{display:block;margin-bottom:8px;color:var(--color-text-secondary,#6b7280);font-size:14px;}
-            .age-detail-edit-group input[type="date"]{width:100%;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;box-sizing:border-box;}
+            .age-detail-edit-group input[type="date"],.age-detail-edit-group input[type="text"],.age-detail-edit-group textarea{width:100%;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;box-sizing:border-box;font-family:inherit;resize:vertical;}
             .gender-options{display:flex;gap:8px;}
             .gender-opt{flex:1;padding:8px 12px;border:1px solid var(--color-border-divider,#e5e7eb);background:var(--color-bg-card,#fff);color:var(--color-text-secondary,#6b7280);border-radius:6px;cursor:pointer;font-size:14px;transition:all 0.2s;}
             .gender-opt:hover{border-color:var(--color-primary,#3b82f6);color:var(--color-primary,#3b82f6);}
@@ -618,6 +618,17 @@ function __profileDetailStyles() {
             .age-detail-cancel{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-bg-item-hover,#f3f4f6);color:var(--color-text-secondary,#6b7280);transition:opacity 0.2s;}
             .age-detail-save{padding:8px 20px;border-radius:6px;cursor:pointer;font-size:14px;border:none;background:var(--color-primary,#3b82f6);color:#fff;transition:opacity 0.2s;}
             .age-detail-cancel:hover,.age-detail-save:hover{opacity:0.85;}
+            .birthday-picker{display:flex;align-items:center;gap:6px;width:100%;}
+            .birthday-picker .bp-arrow{width:32px;height:32px;border-radius:6px;border:1px solid var(--color-border-divider,#e5e7eb);background:var(--color-bg-card,#fff);color:var(--color-text-secondary,#6b7280);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.15s;flex-shrink:0;}
+            .birthday-picker .bp-arrow:hover{border-color:var(--color-primary,#3b82f6);color:var(--color-primary,#3b82f6);background:var(--color-bg-item-hover,rgba(59,130,246,0.08));}
+            .birthday-picker .bp-arrow:active{transform:scale(0.92);}
+            .birthday-picker .bp-year-wrap{position:relative;width:90px;height:36px;overflow:hidden;flex-shrink:0;}
+            .birthday-picker .bp-year{width:100%;height:100%;text-align:center;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;outline:none;-moz-appearance:textfield;appearance:textfield;}
+            .birthday-picker .bp-year::-webkit-inner-spin-button,.birthday-picker .bp-year::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+            .birthday-picker .bp-sep{color:var(--color-text-tertiary,#9ca3af);font-size:14px;flex-shrink:0;}
+            .birthday-picker .bp-month,.birthday-picker .bp-day{width:56px;height:36px;text-align:center;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;outline:none;-moz-appearance:textfield;appearance:textfield;}
+            .birthday-picker .bp-month::-webkit-inner-spin-button,.birthday-picker .bp-month::-webkit-outer-spin-button,.birthday-picker .bp-day::-webkit-inner-spin-button,.birthday-picker .bp-day::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+            .bp-year-anim{transition:transform 0.18s cubic-bezier(.4,0,.2,1),opacity 0.18s cubic-bezier(.4,0,.2,1);}
         </style>
     `;
 }
@@ -654,14 +665,24 @@ function ShowUserProfileEdit() {
     const g = u.gender;
     __editSelectedGender = null;
     const rawAge = u.age || '';
-    let dateVal = '';
+    let bpYear = new Date().getFullYear(), bpMonth = 1, bpDay = 1;
     const s = String(rawAge).trim();
     if (/^\d{8}$/.test(s)) {
-        dateVal = `${s.substring(0, 4)}-${s.substring(4, 6)}-${s.substring(6, 8)}`;
+        bpYear = parseInt(s.substring(0, 4), 10);
+        bpMonth = parseInt(s.substring(4, 6), 10);
+        bpDay = parseInt(s.substring(6, 8), 10);
     }
     UpdataWindowsCardWithCenterSreen(`
         ${__profileDetailStyles()}
         <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
+        <div class="age-detail-edit-group">
+            <label>用户名</label>
+            <input type="text" id="edit-username" value="${escapeHtml(u.name || '')}" />
+        </div>
+        <div class="age-detail-edit-group">
+            <label>简介</label>
+            <textarea id="edit-intro" rows="3" placeholder="这个人很懒，什么都没留下~">${escapeHtml(u.intro || '')}</textarea>
+        </div>
         <div class="age-detail-edit-group">
             <label>性别</label>
             <div class="gender-options" id="gender-options">
@@ -672,7 +693,17 @@ function ShowUserProfileEdit() {
         </div>
         <div class="age-detail-edit-group">
             <label>出生日期</label>
-            <input type="date" id="edit-birthday" value="${dateVal}" max="${new Date().toISOString().split('T')[0]}" />
+            <div class="birthday-picker" id="birthday-picker">
+                <button class="bp-arrow" onclick="__bpYearStep(-1)" title="上一年"><i class="fa fa-chevron-left"></i></button>
+                <div class="bp-year-wrap">
+                    <input type="number" class="bp-year bp-year-anim" id="bp-year" value="${bpYear}" />
+                </div>
+                <button class="bp-arrow" onclick="__bpYearStep(1)" title="下一年"><i class="fa fa-chevron-right"></i></button>
+                <span class="bp-sep">-</span>
+                <input type="number" class="bp-month" id="bp-month" value="${bpMonth}" min="1" max="12" />
+                <span class="bp-sep">-</span>
+                <input type="number" class="bp-day" id="bp-day" value="${bpDay}" min="1" max="31" />
+            </div>
         </div>
         <div class="age-detail-actions">
             <button class="age-detail-cancel" onclick="ShowUserProfileDetail()">取消</button>
@@ -689,34 +720,86 @@ function __selectGenderEdit(val, btn) {
     btn.classList.add('active');
 }
 
+function __bpYearStep(delta) {
+    const el = document.getElementById('bp-year');
+    if (!el) return;
+    const cur = parseInt(el.value, 10) || 0;
+    const next = cur + delta;
+    // 滚动动画
+    el.classList.remove('bp-year-anim');
+    const dir = delta > 0 ? -1 : 1;
+    el.style.transform = `translateY(${dir * 12}px)`;
+    el.style.opacity = '0';
+    void el.offsetWidth; // 强制回流
+    el.classList.add('bp-year-anim');
+    el.value = next;
+    el.style.transform = `translateY(${-dir * 12}px)`;
+    requestAnimationFrame(() => {
+        el.style.transform = '';
+        el.style.opacity = '';
+    });
+}
+
+function __bpGetDate() {
+    const yEl = document.getElementById('bp-year');
+    const mEl = document.getElementById('bp-month');
+    const dEl = document.getElementById('bp-day');
+    const y = yEl ? parseInt(yEl.value, 10) : 0;
+    const m = mEl ? parseInt(mEl.value, 10) : 1;
+    const d = dEl ? parseInt(dEl.value, 10) : 1;
+    if (isNaN(y) || isNaN(m) || isNaN(d)) return '';
+    return `${String(y).padStart(4, '0')}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`;
+}
+
 function SaveUserProfileEdit() {
-    const dateEl = document.getElementById('edit-birthday');
-    const dateVal = dateEl ? dateEl.value : '';
+    const nameEl = document.getElementById('edit-username');
+    const nameVal = nameEl ? nameEl.value.trim() : '';
+    const introEl = document.getElementById('edit-intro');
+    const introVal = introEl ? introEl.value.trim() : '';
+    const bpDate = __bpGetDate();
     const hasGender = __editSelectedGender !== undefined && __editSelectedGender !== null;
-    const hasAge = !!dateVal;
-    if (!hasGender && !hasAge) {
+    const hasAge = !!bpDate;
+    const hasName = !!nameVal && nameVal !== (__profileCurrentUser ? __profileCurrentUser.name : '');
+    const hasIntro = introVal !== (__profileCurrentUser ? (__profileCurrentUser.intro || '') : '');
+    if (!hasGender && !hasAge && !hasName && !hasIntro) {
         alert('未修改任何内容');
         return;
     }
     const tasks = [];
+    if (hasName) {
+        tasks.push({ Name: nameVal });
+    }
+    if (hasIntro) {
+        tasks.push({ intro: introVal });
+    }
     if (hasGender) {
         tasks.push({ gender: parseInt(__editSelectedGender, 10) });
     }
     if (hasAge) {
-        const parts = dateVal.split('-');
-        const fmtAge = `${parts[0]}${parts[1]}${parts[2]}`;
-        tasks.push({ age: fmtAge });
+        tasks.push({ age: bpDate });
     }
     const doNext = (idx) => {
         if (idx >= tasks.length) {
             if (__profileCurrentUser) {
+                const namePageEl = document.getElementById('user-profile-name');
                 const genderEl = document.getElementById('user-profile-gender');
                 const ageEl = document.getElementById('user-profile-age');
+                const introPageEl = document.getElementById('user-profile-intro');
+                if (namePageEl) {
+                    namePageEl.innerHTML = __profileCurrentUser.name || '';
+                }
                 if (genderEl) {
                     genderEl.innerHTML = `<i class="fa ${__profileGenderIcon(__profileCurrentUser.gender)}"></i> ${__profileGenderText(__profileCurrentUser.gender)}`;
                 }
                 if (ageEl) {
                     ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(__profileCurrentUser.age)}`;
+                }
+                if (introPageEl) {
+                    introPageEl.innerHTML = __profileCurrentUser.intro ? __profileCurrentUser.intro : '这个人很懒，什么都没留下~';
+                }
+                const headerNameEl = document.getElementById('user-name');
+                if (headerNameEl && hasName) {
+                    headerNameEl.innerHTML = __profileCurrentUser.name || '';
                 }
                 ShowUserProfileDetail();
             }
@@ -755,8 +838,6 @@ function loadUserProfileInfo(userId) {
     const introEl = document.getElementById('user-profile-intro');
     const genderEl = document.getElementById('user-profile-gender');
     const ageEl = document.getElementById('user-profile-age');
-    const joinedEl = document.getElementById('user-profile-joined');
-    const lastLoginEl = document.getElementById('user-profile-last-login');
     const postCountEl = document.getElementById('user-post-count');
     const totalLikesEl = document.getElementById('user-total-likes');
     const totalViewsEl = document.getElementById('user-total-views');
@@ -813,16 +894,6 @@ function loadUserProfileInfo(userId) {
 
             if (ageEl) {
                 ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(user.age)}`;
-            }
-
-            if (joinedEl && user.created_at) {
-                const date = new Date(user.created_at);
-                joinedEl.innerHTML = `<i class="fa fa-calendar"></i> 注册于 ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-            }
-
-            if (lastLoginEl && user.last_login) {
-                const date = new Date(user.last_login);
-                lastLoginEl.innerHTML = `<i class="fa fa-clock-o"></i> 最后登录 ${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
             }
 
             if (vipLabelEl) {
