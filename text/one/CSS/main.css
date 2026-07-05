@@ -2530,13 +2530,46 @@ input {
 
 .world-msg {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    gap: 8px;
     max-width: 70%;
 }
 
 .world-msg-me {
     align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.world-msg-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--color-bg-avatar);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.world-msg-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.world-msg-avatar-fa {
+    color: #fff;
+    font-size: 16px;
+}
+
+.world-msg-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.world-msg-me .world-msg-body {
     align-items: flex-end;
 }
 
@@ -2654,6 +2687,16 @@ input {
 
     .world-msg {
         max-width: 85%;
+        gap: 6px;
+    }
+
+    .world-msg-avatar {
+        width: 30px;
+        height: 30px;
+    }
+
+    .world-msg-avatar-fa {
+        font-size: 14px;
     }
 
     .world-msg-bubble {

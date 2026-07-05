@@ -1138,6 +1138,37 @@ function GenderCardToYes() {
 let WroldALL = null;
 let __worldChatActive = false;
 let __worldLastSendTime = 0;
+let __worldAvatarCache = {};
+let __worldAvatarLoading = {};
+
+function __getWorldAvatar(senderId, callback) {
+    if (!senderId) { callback(null); return; }
+    if (__worldAvatarCache[senderId] !== undefined) { callback(__worldAvatarCache[senderId]); return; }
+    if (__worldAvatarLoading[senderId]) {
+        const check = setInterval(() => {
+            if (__worldAvatarCache[senderId] !== undefined) {
+                clearInterval(check);
+                callback(__worldAvatarCache[senderId]);
+            }
+        }, 50);
+        setTimeout(() => clearInterval(check), 5000);
+        return;
+    }
+    __worldAvatarLoading[senderId] = true;
+    fetch(`/api/users/${senderId}/info`)
+        .then(res => res.json())
+        .then(data => {
+            const avatar = (data && data.user && data.user.avatar) ? data.user.avatar : null;
+            __worldAvatarCache[senderId] = avatar;
+            delete __worldAvatarLoading[senderId];
+            callback(avatar);
+        })
+        .catch(() => {
+            __worldAvatarCache[senderId] = null;
+            delete __worldAvatarLoading[senderId];
+            callback(null);
+        });
+}
 
 function OpenTheWorld() {
     ToggleWorldChat();
@@ -1184,19 +1215,40 @@ function WriteInWorldDom(data) {
     }
     const myId = (typeof UserId !== 'undefined') ? UserId : null;
     let html = '';
+    const needFetch = [];
     for (let i = data.length - 1; i >= 0; i--) {
         const msg = data[i];
         const isMe = myId && msg.sender_id === myId;
         const name = msg.sender_name || '匿名';
         const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
-        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}">
-            <div class="world-msg-name">${name}</div>
-            <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
-            <div class="world-msg-time">${time}</div>
+        const avatar = msg.sender_id && __worldAvatarCache[msg.sender_id] !== undefined ? __worldAvatarCache[msg.sender_id] : null;
+        const avatarHtml = avatar
+            ? `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`
+            : '<i class="fa fa-user world-msg-avatar-fa"></i>';
+        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-sender="${escapeHtml(msg.sender_id || '')}">
+            <div class="world-msg-avatar">${avatarHtml}</div>
+            <div class="world-msg-body">
+                <div class="world-msg-name">${name}</div>
+                <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
+                <div class="world-msg-time">${time}</div>
+            </div>
         </div>`;
+        if (msg.sender_id && __worldAvatarCache[msg.sender_id] === undefined && !__worldAvatarLoading[msg.sender_id]) {
+            needFetch.push(msg.sender_id);
+        }
     }
     dom.innerHTML = html;
     dom.scrollTop = 0;
+    needFetch.forEach(sid => {
+        __getWorldAvatar(sid, function(avatar) {
+            const els = dom.querySelectorAll(`.world-msg[data-sender="${sid}"] .world-msg-avatar`);
+            els.forEach(el => {
+                if (avatar) {
+                    el.innerHTML = `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`;
+                }
+            });
+        });
+    });
 }
 
 function SendWorldMessage() {
