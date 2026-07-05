@@ -1106,6 +1106,15 @@ function UpdataUserProfileGender(NEW){
 
 
 function Action(){
+    const worldInput = document.getElementById('world-chat-input');
+    if (worldInput) {
+        worldInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                SendWorldMessage();
+            }
+        });
+    }
 }
 
 let genderInitDone = false;
@@ -1126,8 +1135,111 @@ function GenderCardToYes() {
     if (window.getSelectedGender) getSelectedGender();
 }
 
+let WroldALL = null;
+let __worldChatActive = false;
+let __worldLastSendTime = 0;
 
+function OpenTheWorld() {
+    ToggleWorldChat();
+}
 
+function ToggleWorldChat() {
+    const btn = document.getElementById('world-chat-toggle');
+    const statusEl = document.getElementById('world-chat-status');
+    const sendBtn = document.getElementById('world-chat-send');
+    if (__worldChatActive) {
+        clearInterval(WroldALL);
+        WroldALL = null;
+        __worldChatActive = false;
+        if (btn) btn.textContent = '开始获取';
+        if (statusEl) { statusEl.textContent = '已断开'; statusEl.style.color = 'var(--color-text-tertiary,#9ca3af)'; }
+        if (sendBtn) sendBtn.disabled = true;
+    } else {
+        __worldChatActive = true;
+        if (btn) btn.textContent = '停止获取';
+        if (statusEl) { statusEl.textContent = '已连接'; statusEl.style.color = 'var(--color-success,#10b981)'; }
+        if (sendBtn && typeof UserId !== 'undefined' && UserId) sendBtn.disabled = false;
+        FetchWorldMessages();
+        WroldALL = setInterval(FetchWorldMessages, 1000);
+    }
+}
+
+function FetchWorldMessages() {
+    fetch('/api/World/ALL', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+    })
+        .then(res => res.json())
+        .then(data => { WriteInWorldDom(data); })
+        .catch(() => {});
+}
+
+function WriteInWorldDom(data) {
+    const dom = document.getElementById('WorldMessageDOM');
+    if (!dom) return;
+    if (!data || data.length === 0) {
+        dom.innerHTML = '<div class="world-chat-empty">暂无消息，快来抢沙发~</div>';
+        return;
+    }
+    const myId = (typeof UserId !== 'undefined') ? UserId : null;
+    let html = '';
+    for (let i = data.length - 1; i >= 0; i--) {
+        const msg = data[i];
+        const isMe = myId && msg.sender_id === myId;
+        const name = msg.sender_name || '匿名';
+        const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}">
+            <div class="world-msg-name">${name}</div>
+            <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
+            <div class="world-msg-time">${time}</div>
+        </div>`;
+    }
+    dom.innerHTML = html;
+    dom.scrollTop = 0;
+}
+
+function SendWorldMessage() {
+    const input = document.getElementById('world-chat-input');
+    if (!input) return;
+    const content = input.value.trim();
+    if (!content) return;
+    const now = Date.now();
+    if (now - __worldLastSendTime < 1000) {
+        const remain = Math.ceil((1000 - (now - __worldLastSendTime)) / 100) / 10;
+        const sendBtn = document.getElementById('world-chat-send');
+        if (sendBtn) {
+            const orig = sendBtn.innerHTML;
+            sendBtn.innerHTML = `<i class="fa fa-clock-o"></i> ${remain}s`;
+            sendBtn.disabled = true;
+            setTimeout(() => {
+                if (sendBtn) { sendBtn.innerHTML = orig; sendBtn.disabled = false; }
+            }, 1000 - (now - __worldLastSendTime));
+        }
+        return;
+    }
+    __worldLastSendTime = now;
+    const sendBtn = document.getElementById('world-chat-send');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发送中'; }
+    fetch('/api/World/Send', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content })
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                input.value = '';
+                FetchWorldMessages();
+            } else {
+                alert(data.message || '发送失败');
+            }
+        })
+        .catch(() => { alert('网络错误，发送失败'); })
+        .finally(() => {
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<i class="fa fa-paper-plane"></i> 发送'; }
+        });
+}
 
 
 

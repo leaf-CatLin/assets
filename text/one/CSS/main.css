@@ -2471,3 +2471,208 @@ input {
     display: inline-block;
     vertical-align: middle;
 }
+
+/* ======================== 世界频道 ======================== */
+.world-chat-container {
+    max-width: 800px;
+    margin: 20px auto;
+    background: var(--color-bg-card);
+    border-radius: 16px;
+    border: 1px solid var(--color-border-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 200px);
+    min-height: 400px;
+}
+
+.world-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--color-border-divider);
+    background: var(--color-bg-item-hover);
+}
+
+.world-chat-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--color-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.world-chat-status {
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: var(--color-bg-card);
+}
+
+.world-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.world-chat-empty {
+    text-align: center;
+    color: var(--color-text-tertiary);
+    padding: 40px 0;
+    font-size: 14px;
+}
+
+.world-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 70%;
+}
+
+.world-msg-me {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.world-msg-name {
+    font-size: 12px;
+    color: var(--color-text-tertiary);
+    padding: 0 4px;
+}
+
+.world-msg-bubble {
+    background: var(--color-bg-item-hover);
+    color: var(--color-text-primary);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+}
+
+.world-msg-me .world-msg-bubble {
+    background: var(--color-primary);
+    color: #fff;
+}
+
+.world-msg-time {
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    padding: 0 4px;
+}
+
+.world-chat-input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border-divider);
+    background: var(--color-bg-item-hover);
+}
+
+.world-chat-input-bar input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border-divider);
+    border-radius: 8px;
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.world-chat-input-bar input:focus {
+    border-color: var(--color-primary);
+}
+
+.world-chat-input-bar input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.world-chat-input-bar button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+}
+
+.world-chat-input-bar button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#world-chat-send {
+    background: var(--color-primary);
+    color: #fff;
+}
+
+#world-chat-send:hover:not(:disabled) {
+    opacity: 0.85;
+}
+
+#world-chat-toggle {
+    background: var(--color-bg-card);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border-divider);
+}
+
+#world-chat-toggle:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+@media (max-width: 600px) {
+    .world-chat-container {
+        margin: 8px;
+        border-radius: 12px;
+        height: calc(100vh - 120px);
+    }
+
+    .world-chat-header {
+        padding: 12px 14px;
+    }
+
+    .world-chat-header h3 {
+        font-size: 16px;
+    }
+
+    .world-chat-messages {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .world-msg {
+        max-width: 85%;
+    }
+
+    .world-msg-bubble {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .world-chat-input-bar {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+
+    .world-chat-input-bar input {
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+
+    .world-chat-input-bar button {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+}
