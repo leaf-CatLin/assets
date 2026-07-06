@@ -1115,6 +1115,13 @@ function Action(){
             }
         });
     }
+    const worldDom = document.getElementById('WorldMessageDOM');
+    if (worldDom) {
+        const cached = __worldLoadMessages();
+        if (cached && cached.length > 0) {
+            WriteInWorldDom(cached);
+        }
+    }
 }
 
 let genderInitDone = false;
@@ -1153,6 +1160,23 @@ const __WORLD_IDLE_THRESHOLD = 2 * 60 * 1000;
 const __WORLD_BAN_THRESHOLD = 10 * 60 * 1000;
 const __WORLD_POLL_NORMAL = 1000;
 const __WORLD_POLL_IDLE = 5000;
+const __WORLD_LOCAL_STORAGE_KEY = 'fairy_world_messages';
+
+function __worldSaveMessages(messages) {
+    try {
+        localStorage.setItem(__WORLD_LOCAL_STORAGE_KEY, JSON.stringify(messages));
+    } catch (e) {}
+}
+
+function __worldLoadMessages() {
+    try {
+        const stored = localStorage.getItem(__WORLD_LOCAL_STORAGE_KEY);
+        if (stored) {
+            return JSON.parse(stored);
+        }
+    } catch (e) {}
+    return null;
+}
 
 function __getWorldAvatar(senderId, callback) {
     if (!senderId) { callback(null); return; }
@@ -1332,6 +1356,10 @@ function __worldRestartPolling() {
 
 function __worldStartSSE() {
     if (__worldEventSource) return;
+    const cached = __worldLoadMessages();
+    if (cached) {
+        WriteInWorldDom(cached);
+    }
     try {
         __worldEventSource = new EventSource('/api/World/stream');
         __worldEventSource.onmessage = function(e) {
@@ -1460,6 +1488,8 @@ function WriteInWorldDom(data) {
     if (sig === __worldLastMsgSignature) return;
     __worldLastMsgSignature = sig;
 
+    __worldSaveMessages(data);
+
     const myId = (typeof UserId !== 'undefined') ? UserId : null;
     const isEmpty = dom.querySelector('.world-chat-empty') || !dom.querySelector('.world-msg');
     const oldSigs = new Set();
@@ -1483,8 +1513,11 @@ function WriteInWorldDom(data) {
         const avatarHtml = avatar
             ? `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`
             : '<i class="fa fa-user world-msg-avatar-fa"></i>';
+        const avatarLink = msg.sender_id && !isMe
+            ? `<a href="/users/${escapeHtml(msg.sender_id)}" class="world-msg-avatar-link">${avatarHtml}</a>`
+            : avatarHtml;
         html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-sender="${escapeHtml(msg.sender_id || '')}" data-sig="${escapeHtml(msgSig)}">
-            <div class="world-msg-avatar">${avatarHtml}</div>
+            <div class="world-msg-avatar">${avatarLink}</div>
             <div class="world-msg-body">
                 <div class="world-msg-name">${name}</div>
                 <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
@@ -1507,7 +1540,12 @@ function WriteInWorldDom(data) {
         __getWorldAvatar(sid, function(avatar) {
             const els = dom.querySelectorAll(`.world-msg[data-sender="${sid}"] .world-msg-avatar`);
             els.forEach(el => {
-                if (avatar && !el.querySelector('.world-msg-avatar-img')) {
+                const link = el.querySelector('.world-msg-avatar-link');
+                if (link) {
+                    if (avatar && !link.querySelector('.world-msg-avatar-img')) {
+                        link.innerHTML = `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`;
+                    }
+                } else if (avatar && !el.querySelector('.world-msg-avatar-img')) {
                     el.innerHTML = `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`;
                 }
             });
