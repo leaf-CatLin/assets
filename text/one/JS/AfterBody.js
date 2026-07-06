@@ -22,6 +22,23 @@ function sanitizeUsernameHtml(name) {
     return escaped;
 }
 
+function getUserPrefixBadge(userId) {
+    if (!userId) return '';
+    const prefix = userId.substring(0, 2).toUpperCase();
+    const rest = userId.substring(2);
+    const isSpecial = prefix === 'HG' && /^0+$/.test(rest);
+    let bgColor = null;
+    if (isSpecial) {
+        bgColor = '#6366f1';
+    } else if (prefix === 'HG') {
+        bgColor = '#3b82f6';
+    } else if (prefix === 'YJ') {
+        bgColor = '#f59e0b';
+    }
+    if (!bgColor) return '';
+    return `<span class="prefix-badge-inline" style="display:inline-flex;align-items:center;margin-left:4px;"><svg width="16" height="16" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="11" fill="${bgColor}"/><path d="M11 15L6 7H8L11 11L14 7H16L11 15Z" fill="white"/></svg></span>`;
+}
+
 
 
 function getCookie(name) {
@@ -677,7 +694,7 @@ function ShowUserProfileEdit() {
         <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
         <div class="age-detail-edit-group">
             <label>用户名</label>
-            <input type="text" id="edit-username" value="${escapeHtml(u.name || '')}" />
+            <input type="text" id="edit-username" value="${u.name || ''}" />
         </div>
         <div class="age-detail-edit-group">
             <label>简介</label>
@@ -1473,10 +1490,13 @@ function FetchWorldMessages() {
 }
 
 let __worldLastMsgSignature = '';
+let __worldReplyTarget = null;
+let __worldMessagesData = [];
 
 function WriteInWorldDom(data) {
     const dom = document.getElementById('WorldMessageDOM');
     if (!dom) return;
+    __worldMessagesData = data;
     if (!data || data.length === 0) {
         const hasMessages = dom.querySelector('.world-msg');
         if (!hasMessages && !dom.querySelector('.world-chat-empty')) {
@@ -1485,7 +1505,7 @@ function WriteInWorldDom(data) {
         __worldLastMsgSignature = '';
         return;
     }
-    const sig = data.map(m => m.sender_id + '|' + m.content + '|' + (m.created_at || '')).join(';;');
+    const sig = data.map(m => m.id + '|' + m.sender_id + '|' + m.content + '|' + (m.parent_id || '') + '|' + (m.created_at || '')).join(';;');
     if (sig === __worldLastMsgSignature) return;
     __worldLastMsgSignature = sig;
 
@@ -1496,11 +1516,14 @@ function WriteInWorldDom(data) {
     const oldSigs = new Set();
     dom.querySelectorAll('.world-msg[data-sig]').forEach(el => oldSigs.add(el.dataset.sig));
 
+    const parentMap = {};
+    data.forEach(m => { if (m.id) parentMap[m.id] = m; });
+
     let html = '';
     const needFetch = [];
     for (let i = data.length - 1; i >= 0; i--) {
         const msg = data[i];
-        const msgSig = (msg.sender_id || '') + '|' + (msg.created_at || '') + '|' + (msg.content || '');
+        const msgSig = (msg.id || '') + '|' + (msg.sender_id || '') + '|' + (msg.created_at || '') + '|' + (msg.content || '') + '|' + (msg.parent_id || '');
         if (!isEmpty && oldSigs.has(msgSig)) continue;
         const isMe = myId && msg.sender_id === myId;
         const name = msg.sender_name || '匿名';
@@ -1517,10 +1540,27 @@ function WriteInWorldDom(data) {
         const avatarLink = msg.sender_id && !isMe
             ? `<a href="/users/${escapeHtml(msg.sender_id)}" class="world-msg-avatar-link">${avatarHtml}</a>`
             : avatarHtml;
-        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-sender="${escapeHtml(msg.sender_id || '')}" data-sig="${escapeHtml(msgSig)}">
+
+        let replyHtml = '';
+        if (msg.parent_id && parentMap[msg.parent_id]) {
+            const pMsg = parentMap[msg.parent_id];
+            const pName = pMsg.sender_name || '匿名';
+            const pContent = (pMsg.content || '').substring(0, 50);
+            replyHtml = `<div class="world-msg-reply" onclick="__scrollToWorldMsg(${pMsg.id})">
+                <i class="fa fa-reply"></i>
+                <span class="world-reply-name Username">${sanitizeUsernameHtml(pName)}${getUserPrefixBadge(pMsg.sender_id)}</span>
+                <span class="world-reply-content">${escapeHtml(pContent)}${pMsg.content.length > 50 ? '...' : ''}</span>
+            </div>`;
+        }
+
+        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-msg-id="${msg.id || ''}" data-sender="${escapeHtml(msg.sender_id || '')}" data-sig="${escapeHtml(msgSig)}">
             <div class="world-msg-avatar">${avatarLink}</div>
             <div class="world-msg-body">
-                <div class="world-msg-name Username">${sanitizeUsernameHtml(name)}</div>
+                <div class="world-msg-header">
+                    <div class="world-msg-name Username">${sanitizeUsernameHtml(name)}${getUserPrefixBadge(msg.sender_id)}</div>
+                    <button class="world-msg-reply-btn" onclick="__setWorldReply(${msg.id || ''}, '${escapeHtml(name)}')" title="引用回复"><i class="fa fa-reply"></i></button>
+                </div>
+                ${replyHtml}
                 <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
                 <div class="world-msg-time">${time}</div>
             </div>
@@ -1580,12 +1620,13 @@ function SendWorldMessage() {
     fetch('/api/World/Send', {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: content })
+        body: JSON.stringify({ content: content, parent_id: __worldReplyTarget })
     })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
                 input.value = '';
+                __clearWorldReply();
             } else {
                 alert(data.message || '发送失败');
             }
@@ -1594,6 +1635,44 @@ function SendWorldMessage() {
         .finally(() => {
             if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = '<i class="fa fa-paper-plane"></i> 发送'; }
         });
+}
+
+function __setWorldReply(msgId, name) {
+    __worldReplyTarget = msgId;
+    const input = document.getElementById('world-chat-input');
+    if (input) {
+        input.placeholder = `回复 ${name}...`;
+        input.focus();
+    }
+    const replyIndicator = document.getElementById('world-reply-indicator');
+    if (!replyIndicator) {
+        const indicator = document.createElement('div');
+        indicator.id = 'world-reply-indicator';
+        indicator.className = 'world-reply-indicator';
+        indicator.innerHTML = `<span>回复 <b class="Username">${sanitizeUsernameHtml(name)}</b></span><button onclick="__clearWorldReply()"><i class="fa fa-times"></i></button>`;
+        input.parentNode.insertBefore(indicator, input);
+    } else {
+        replyIndicator.innerHTML = `<span>回复 <b class="Username">${sanitizeUsernameHtml(name)}</b></span><button onclick="__clearWorldReply()"><i class="fa fa-times"></i></button>`;
+    }
+}
+
+function __clearWorldReply() {
+    __worldReplyTarget = null;
+    const input = document.getElementById('world-chat-input');
+    if (input) input.placeholder = '输入消息...';
+    const replyIndicator = document.getElementById('world-reply-indicator');
+    if (replyIndicator) replyIndicator.remove();
+}
+
+function __scrollToWorldMsg(msgId) {
+    const dom = document.getElementById('WorldMessageDOM');
+    if (!dom) return;
+    const el = dom.querySelector(`.world-msg[data-msg-id="${msgId}"]`);
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('world-msg-highlight');
+        setTimeout(() => el.classList.remove('world-msg-highlight'), 1500);
+    }
 }
 
 
@@ -1739,7 +1818,7 @@ function renderPostCard(post) {
     <div class="post-card-body">
         <div class="post-card-header">
             <span class="post-card-category" style="background:${catColor}22;color:${catColor};">${catLabel}</span>
-            <span class="post-card-author Username">${sanitizeUsernameHtml(post.user_name || '匿名')}</span>
+            <span class="post-card-author Username">${sanitizeUsernameHtml(post.user_name || '匿名')}${getUserPrefixBadge(post.user_id)}</span>
             <span class="post-card-time">${timeStr}</span>
         </div>
         <h3 class="post-card-title">${escapeHtml(post.title)}</h3>
@@ -1792,9 +1871,13 @@ function initPostDetailPage() {
         });
 }
 
+let __commentReplyTarget = null;
+
 function renderPostDetail(post, comments) {
     const container = document.getElementById('post-detail-container');
     if (!container) return;
+
+    __commentReplyTarget = null;
 
     const catColor = CATEGORY_COLORS[post.category] || '#6A8C89';
     const catLabel = CATEGORY_LABELS[post.category] || post.category;
@@ -1807,14 +1890,52 @@ function renderPostDetail(post, comments) {
         timeStr = d.toLocaleString();
     }
 
+    const parentMap = {};
+    const replyMap = {};
+    if (comments && comments.length > 0) {
+        comments.forEach(c => {
+            parentMap[c.id] = c;
+            if (c.parent_id) {
+                if (!replyMap[c.parent_id]) replyMap[c.parent_id] = [];
+                replyMap[c.parent_id].push(c);
+            }
+        });
+    }
+
     let commentsHtml = '';
     if (comments && comments.length > 0) {
-        comments.slice().reverse().forEach(c => {
-            commentsHtml += renderComment(c);
+        const mainComments = comments.filter(c => !c.parent_id).reverse();
+        mainComments.forEach(c => {
+            commentsHtml += renderComment(c, parentMap);
+            const replies = replyMap[c.id];
+            if (replies && replies.length > 0) {
+                const replyCount = replies.length;
+                const visibleReplies = replies.slice(0, 2).reverse();
+                const hiddenReplies = replies.slice(2).reverse();
+                let repliesHtml = '<div class="comment-replies">';
+                visibleReplies.forEach(r => {
+                    repliesHtml += renderComment(r, parentMap, true);
+                });
+                if (hiddenReplies.length > 0) {
+                    repliesHtml += `<div class="comment-replies-hidden" data-parent-id="${c.id}">`;
+                    hiddenReplies.forEach(r => {
+                        repliesHtml += renderComment(r, parentMap, true);
+                    });
+                    repliesHtml += '</div>';
+                }
+                repliesHtml += `<button class="comment-replies-toggle" data-parent-id="${c.id}" onclick="__toggleCommentReplies('${c.id}')">
+                    <i class="fa fa-chevron-down"></i> 展开${hiddenReplies.length > 0 ? hiddenReplies.length : replyCount}条回复
+                </button>`;
+                repliesHtml += '</div>';
+                commentsHtml += repliesHtml;
+            }
         });
     } else {
         commentsHtml = '<div class="comment-empty">暂无评论，快来抢沙发~</div>';
     }
+
+    const deleteBtnHtml = UserId && post.user_id === UserId ?
+        `<button class="post-action-btn post-delete-btn" onclick="deletePost('${post.id}')"><i class="fa fa-trash-o"></i><span>删除</span></button>` : '';
 
     container.innerHTML = `
 <div class="post-detail">
@@ -1835,7 +1956,7 @@ function renderPostDetail(post, comments) {
                 <img src="${escapeHtml(post.user_avatar || '')}" alt="" />
             </a>
             <div class="post-author-info">
-                <a href="/users/${escapeHtml(post.user_id)}" class="post-author-name Username">${sanitizeUsernameHtml(post.user_name || '匿名')}</a>
+                <a href="/users/${escapeHtml(post.user_id)}" class="post-author-name Username">${sanitizeUsernameHtml(post.user_name || '匿名')}${getUserPrefixBadge(post.user_id)}</a>
                 <div class="post-author-meta">
                     <span>${timeStr}</span>
                     <span>·</span>
@@ -1855,12 +1976,13 @@ function renderPostDetail(post, comments) {
             </button>
             <button class="post-action-btn" onclick="document.getElementById('comment-input').focus()">
                 <i class="fa fa-comment"></i>
-                <span>${comments ? comments.length : 0}</span>
+                <span>${comments ? comments.filter(c => !c.parent_id).length : 0}</span>
             </button>
             <button class="post-action-btn" onclick="sharePost()">
                 <i class="fa fa-share-alt"></i>
                 <span>分享</span>
             </button>
+            ${deleteBtnHtml}
         </div>
     </article>
 
@@ -1884,6 +2006,48 @@ function renderPostDetail(post, comments) {
                 submitComment();
             }
         });
+    }
+}
+
+function __setCommentReply(commentId, userName) {
+    __commentReplyTarget = commentId;
+    const input = document.getElementById('comment-input');
+    if (input) {
+        input.placeholder = `回复 ${userName}...`;
+        input.focus();
+    }
+    const indicator = document.getElementById('comment-reply-indicator');
+    if (!indicator) {
+        const ind = document.createElement('div');
+        ind.id = 'comment-reply-indicator';
+        ind.className = 'comment-reply-indicator';
+        ind.innerHTML = `<span>回复 <b class="Username">${sanitizeUsernameHtml(userName)}</b></span><button onclick="__clearCommentReply()"><i class="fa fa-times"></i></button>`;
+        input.parentNode.insertBefore(ind, input);
+    } else {
+        indicator.innerHTML = `<span>回复 <b class="Username">${sanitizeUsernameHtml(userName)}</b></span><button onclick="__clearCommentReply()"><i class="fa fa-times"></i></button>`;
+    }
+}
+
+function __clearCommentReply() {
+    __commentReplyTarget = null;
+    const input = document.getElementById('comment-input');
+    if (input) input.placeholder = '写下你的评论...';
+    const indicator = document.getElementById('comment-reply-indicator');
+    if (indicator) indicator.remove();
+}
+
+function __toggleCommentReplies(parentId) {
+    const hiddenEl = document.querySelector(`.comment-replies-hidden[data-parent-id="${parentId}"]`);
+    const toggleBtn = document.querySelector(`.comment-replies-toggle[data-parent-id="${parentId}"]`);
+    if (hiddenEl && toggleBtn) {
+        if (hiddenEl.style.display === 'none' || !hiddenEl.style.display) {
+            hiddenEl.style.display = 'block';
+            toggleBtn.innerHTML = '<i class="fa fa-chevron-up"></i> 收起回复';
+        } else {
+            hiddenEl.style.display = 'none';
+            const count = hiddenEl.querySelectorAll('.comment-item-reply').length;
+            toggleBtn.innerHTML = `<i class="fa fa-chevron-down"></i> 展开${count}条回复`;
+        }
     }
 }
 
@@ -1921,7 +2085,25 @@ function sharePost() {
     }
 }
 
-function renderComment(c) {
+function deletePost(postId) {
+    if (!postId || !UserId) return;
+    if (!confirm('确定要删除这篇帖子吗？删除后无法恢复。')) return;
+    fetch(`/api/posts/${postId}/delete`, {
+        method: 'POST'
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('帖子已删除');
+                window.location.href = '/forum';
+            } else {
+                alert(data.message || '删除失败');
+            }
+        })
+        .catch(() => { alert('网络错误'); });
+}
+
+function renderComment(c, parentMap, isReply = false) {
     let timeStr = '';
     if (c.created_at) {
         let ts = c.created_at;
@@ -1935,21 +2117,31 @@ function renderComment(c) {
         else timeStr = d.toLocaleDateString();
     }
 
+    let replyHtml = '';
+    if (c.parent_id && parentMap && parentMap[c.parent_id]) {
+        const parent = parentMap[c.parent_id];
+        replyHtml = `<div class="comment-reply-to">回复 <a href="/users/${escapeHtml(parent.user_id)}" class="Username">${sanitizeUsernameHtml(parent.user_name || '匿名')}${getUserPrefixBadge(parent.user_id)}</a></div>`;
+    }
+
+    const replyBtn = isReply ? '' : `<button class="comment-reply-btn" onclick="__setCommentReply('${c.id || ''}', '${escapeHtml(c.user_name || '匿名')}')"><i class="fa fa-reply"></i> 回复</button>`;
+
     return `
-<div class="comment-item">
+<div class="comment-item ${isReply ? 'comment-item-reply' : ''}" data-comment-id="${c.id || ''}">
     <a href="/users/${escapeHtml(c.user_id)}" class="comment-avatar">
         <img src="${escapeHtml(c.user_avatar || '')}" alt="" />
     </a>
     <div class="comment-body">
         <div class="comment-header">
-            <a href="/users/${escapeHtml(c.user_id)}" class="comment-author Username">${sanitizeUsernameHtml(c.user_name || '匿名')}</a>
+            <a href="/users/${escapeHtml(c.user_id)}" class="comment-author Username">${sanitizeUsernameHtml(c.user_name || '匿名')}${getUserPrefixBadge(c.user_id)}</a>
             <span class="comment-time">${timeStr}</span>
         </div>
+        ${replyHtml}
         <div class="comment-text">${escapeHtml(c.content || '')}</div>
         <div class="comment-footer">
             <span class="comment-like">
                 <i class="fa fa-thumbs-o-up"></i> ${c.likes || 0}
             </span>
+            ${replyBtn}
         </div>
     </div>
 </div>`;
@@ -1969,20 +2161,37 @@ function submitComment() {
     const sendBtn = document.querySelector('.comment-send-btn');
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '发送中'; }
 
+    const parentId = __commentReplyTarget;
     fetch(`/api/posts/${__currentPostId}/comments/create`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: content })
+        body: JSON.stringify({ content: content, parent_id: parentId })
     })
         .then(res => res.json())
         .then(data => {
             if (data.success && data.comment) {
                 input.value = '';
+                __clearCommentReply();
                 const list = document.getElementById('comment-list');
                 if (list) {
                     const empty = list.querySelector('.comment-empty');
                     if (empty) empty.remove();
-                    list.insertAdjacentHTML('beforeend', renderComment(data.comment));
+                    if (parentId) {
+                        const parentItem = list.querySelector(`[data-comment-id="${parentId}"]`);
+                        if (parentItem) {
+                            const repliesContainer = parentItem.querySelector('.comment-replies');
+                            if (repliesContainer) {
+                                repliesContainer.insertAdjacentHTML('beforeend', renderComment(data.comment, {}, true));
+                            } else {
+                                const replies = document.createElement('div');
+                                replies.className = 'comment-replies';
+                                replies.innerHTML = renderComment(data.comment, {}, true);
+                                parentItem.insertAdjacentElement('afterend', replies);
+                            }
+                        }
+                    } else {
+                        list.insertAdjacentHTML('beforeend', renderComment(data.comment, {}));
+                    }
                     list.scrollTop = list.scrollHeight;
                 }
             } else {
