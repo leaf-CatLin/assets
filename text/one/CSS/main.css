@@ -447,6 +447,21 @@ body.night-mode #header #search_Button_ICON {
     border-color: var(--color-border-focus);
 }
 
+#header .setting-dropdown-divider {
+    height: 1px;
+    background: var(--color-border-divider);
+    margin: 6px 0;
+    list-style: none;
+}
+
+#logoutBtn {
+    color: #ef4444;
+}
+
+#logoutBtn:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
 @media (max-width: 900px) {
     #header {
         padding: 0 20px;

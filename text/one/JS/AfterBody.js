@@ -119,6 +119,33 @@ function loadUserInfo() {
         });
 }
 
+function handleLogout() {
+    if (!confirm('确定要退出登录吗？')) return;
+    fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
+        .then(() => {
+            UserId = undefined;
+            document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
+            document.getElementById('user-name').textContent = '登录';
+            document.getElementById('UserInfo').href = '/login';
+            if (window.location.pathname !== '/') {
+                window.location.href = '/';
+            } else {
+                if (typeof loadHomePosts === 'function') {
+                    loadHomePosts();
+                }
+            }
+        })
+        .catch(() => {
+            UserId = undefined;
+            document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
+            document.getElementById('user-name').textContent = '登录';
+            document.getElementById('UserInfo').href = '/login';
+            if (window.location.pathname !== '/') {
+                window.location.href = '/';
+            }
+        });
+}
+
 
 function GetHours(){
     return new Date().getHours()
@@ -961,6 +988,8 @@ function loadUserProfilePosts(userId) {
             posts.forEach(post => {
                 const postEl = document.createElement('div');
                 postEl.className = 'post-item';
+                postEl.style.cursor = 'pointer';
+                postEl.onclick = () => { window.location.href = `/post/${post.id}`; };
 
                 const createdDate = post.created_at ? new Date(post.created_at) : null;
                 const dateStr = createdDate ?
@@ -2007,6 +2036,18 @@ function renderPostDetail(post, comments) {
             }
         });
     }
+
+    const commentList = document.getElementById('comment-list');
+    if (commentList) {
+        commentList.addEventListener('click', function(e) {
+            const replyBtn = e.target.closest('.comment-reply-btn');
+            if (replyBtn) {
+                const commentId = replyBtn.dataset.commentId;
+                const userName = replyBtn.dataset.userName;
+                __setCommentReply(commentId, userName);
+            }
+        });
+    }
 }
 
 function __setCommentReply(commentId, userName) {
@@ -2123,7 +2164,7 @@ function renderComment(c, parentMap, isReply = false) {
         replyHtml = `<div class="comment-reply-to">回复 <a href="/users/${escapeHtml(parent.user_id)}" class="Username">${sanitizeUsernameHtml(parent.user_name || '匿名')}${getUserPrefixBadge(parent.user_id)}</a></div>`;
     }
 
-    const replyBtn = isReply ? '' : `<button class="comment-reply-btn" onclick="__setCommentReply('${c.id || ''}', '${escapeHtml(c.user_name || '匿名')}')"><i class="fa fa-reply"></i> 回复</button>`;
+    const replyBtn = isReply ? '' : `<button class="comment-reply-btn" data-comment-id="${c.id || ''}" data-user-name="${escapeHtml(c.user_name || '匿名')}"><i class="fa fa-reply"></i> 回复</button>`;
 
     return `
 <div class="comment-item ${isReply ? 'comment-item-reply' : ''}" data-comment-id="${c.id || ''}">
