@@ -79,7 +79,7 @@ function loadGetHtml() {
 }
 
 function loadUserInfo() {
-    fetch('/api/user/info', { credentials: 'same-origin' })
+    return fetch('/api/user/info', { credentials: 'same-origin' })
         .then(res => res.json())
         .then(data => {
             if (data.success && data.user) {
@@ -1601,10 +1601,11 @@ function SendWorldMessage() {
 
 
 
-loadUserInfo();
-loadGetHtml().then(() => {
-    initAuthPage();
-    initMouseLinuxPage();
-    initUserProfilePage();
-    Action()
-})
+loadUserInfo().then(() => {
+    loadGetHtml().then(() => {
+        initAuthPage();
+        initMouseLinuxPage();
+        initUserProfilePage();
+        Action()
+    });
+});
