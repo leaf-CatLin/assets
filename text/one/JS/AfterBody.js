@@ -301,7 +301,7 @@ function UserInfoGet(UserId) {
 }
 function SetUserInfoWithHeaderUserInfo(UserName, Useravater, UserID) {
     document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${Useravater}">`
-    document.getElementById('user-name').innerHTML = UserName;
+    document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(UserName);
     document.getElementById('UserInfo').href = `/users/${UserID}`
 }
 
@@ -646,7 +646,7 @@ function ShowUserProfileDetail() {
     UpdataWindowsCardWithCenterSreen(`
         ${__profileDetailStyles()}
         <h3><i class="fa fa-id-card-o"></i> 个人详情${editBtn}</h3>
-        <div class="age-detail-row"><span class="label">用户名</span><span class="value user-name-clickable Username">${u.name || ''}</span></div>
+        <div class="age-detail-row"><span class="label">用户名</span><span class="value user-name-clickable Username">${sanitizeUsernameHtml(u.name || '')}</span></div>
         <div class="age-detail-row"><span class="label">年龄</span><span class="value">${ageStr}</span></div>
         <div class="age-detail-row"><span class="label">性别</span><span class="value">${gender}</span></div>
         <div class="age-detail-row"><span class="label">注册时间</span><span class="value">${joined}</span></div>
@@ -786,7 +786,7 @@ function SaveUserProfileEdit() {
                 const ageEl = document.getElementById('user-profile-age');
                 const introPageEl = document.getElementById('user-profile-intro');
                 if (namePageEl) {
-                    namePageEl.innerHTML = __profileCurrentUser.name || '';
+                    namePageEl.innerHTML = sanitizeUsernameHtml(__profileCurrentUser.name || '');
                 }
                 if (genderEl) {
                     genderEl.innerHTML = `<i class="fa ${__profileGenderIcon(__profileCurrentUser.gender)}"></i> ${__profileGenderText(__profileCurrentUser.gender)}`;
@@ -799,7 +799,7 @@ function SaveUserProfileEdit() {
                 }
                 const headerNameEl = document.getElementById('user-name');
                 if (headerNameEl && hasName) {
-                    headerNameEl.innerHTML = __profileCurrentUser.name || '';
+                    headerNameEl.innerHTML = sanitizeUsernameHtml(__profileCurrentUser.name || '');
                 }
                 ShowUserProfileDetail();
             }
@@ -854,7 +854,7 @@ function loadUserProfileInfo(userId) {
             const stats = data.stats;
 
             if (avatarEl) avatarEl.src = user.avatar;
-            if (nameEl) nameEl.innerHTML = user.name;
+            if (nameEl) nameEl.innerHTML = sanitizeUsernameHtml(user.name);
 
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
@@ -1520,7 +1520,7 @@ function WriteInWorldDom(data) {
         html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-sender="${escapeHtml(msg.sender_id || '')}" data-sig="${escapeHtml(msgSig)}">
             <div class="world-msg-avatar">${avatarLink}</div>
             <div class="world-msg-body">
-                <div class="world-msg-name Username">${name}</div>
+                <div class="world-msg-name Username">${sanitizeUsernameHtml(name)}</div>
                 <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
                 <div class="world-msg-time">${time}</div>
             </div>
@@ -1739,7 +1739,7 @@ function renderPostCard(post) {
     <div class="post-card-body">
         <div class="post-card-header">
             <span class="post-card-category" style="background:${catColor}22;color:${catColor};">${catLabel}</span>
-            <span class="post-card-author">${escapeHtml(post.user_name || '匿名')}</span>
+            <span class="post-card-author Username">${sanitizeUsernameHtml(post.user_name || '匿名')}</span>
             <span class="post-card-time">${timeStr}</span>
         </div>
         <h3 class="post-card-title">${escapeHtml(post.title)}</h3>
@@ -1835,7 +1835,7 @@ function renderPostDetail(post, comments) {
                 <img src="${escapeHtml(post.user_avatar || '')}" alt="" />
             </a>
             <div class="post-author-info">
-                <a href="/users/${escapeHtml(post.user_id)}" class="post-author-name">${escapeHtml(post.user_name || '匿名')}</a>
+                <a href="/users/${escapeHtml(post.user_id)}" class="post-author-name Username">${sanitizeUsernameHtml(post.user_name || '匿名')}</a>
                 <div class="post-author-meta">
                     <span>${timeStr}</span>
                     <span>·</span>
@@ -1942,7 +1942,7 @@ function renderComment(c) {
     </a>
     <div class="comment-body">
         <div class="comment-header">
-            <a href="/users/${escapeHtml(c.user_id)}" class="comment-author Username">${escapeHtml(c.user_name || '匿名')}</a>
+            <a href="/users/${escapeHtml(c.user_id)}" class="comment-author Username">${sanitizeUsernameHtml(c.user_name || '匿名')}</a>
             <span class="comment-time">${timeStr}</span>
         </div>
         <div class="comment-text">${escapeHtml(c.content || '')}</div>
