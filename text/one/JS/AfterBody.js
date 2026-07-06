@@ -2147,11 +2147,6 @@ function loadHomePosts() {
                 return;
             }
 
-            const tag = document.getElementById('home-feed-tag');
-            if (tag) {
-                tag.textContent = data.personalized ? '为你精选' : '随机推荐';
-            }
-
             let html = '';
             posts.forEach(post => {
                 html += renderPostCard(post);
