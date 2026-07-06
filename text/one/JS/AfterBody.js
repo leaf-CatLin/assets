@@ -1140,6 +1140,19 @@ let __worldChatActive = false;
 let __worldLastSendTime = 0;
 let __worldAvatarCache = {};
 let __worldAvatarLoading = {};
+let __worldEventSource = null;
+let __worldInactiveTimer = null;
+let __worldIdleMode = false;
+let __worldWarned = false;
+let __worldLastActivity = 0;
+let __worldBanned = false;
+let __worldPageHidden = false;
+
+const __WORLD_SEND_INTERVAL = 2000;
+const __WORLD_IDLE_THRESHOLD = 2 * 60 * 1000;
+const __WORLD_BAN_THRESHOLD = 10 * 60 * 1000;
+const __WORLD_POLL_NORMAL = 1000;
+const __WORLD_POLL_IDLE = 5000;
 
 function __getWorldAvatar(senderId, callback) {
     if (!senderId) { callback(null); return; }
@@ -1171,7 +1184,174 @@ function __getWorldAvatar(senderId, callback) {
 }
 
 function OpenTheWorld() {
+    if (__worldBanned) {
+        __showWorldBannedCard();
+        return;
+    }
+    __showWorldWarningCard();
+}
+
+function __showWorldWarningCard() {
+    UpdataWindowsCardWithCenterSreen(`
+<div style="padding:8px 4px 4px; text-align:center;">
+    <div style="font-size:28px; margin-bottom:12px;">
+        <i class="fa fa-exclamation-triangle" style="color:var(--color-text-accent);"></i>
+    </div>
+    <div style="font-size:18px; color:var(--color-text-primary); margin-bottom:12px; letter-spacing:2px;">世界频道使用须知</div>
+    <div style="font-size:14px; color:var(--color-text-tertiary); line-height:1.8; margin-bottom:18px; text-align:left; padding:0 8px;">
+        请节约使用世界频道，长时间挂机会被检测并暂时禁用此功能。<br>
+        · 2分钟无操作将自动降频<br>
+        · 10分钟挂机将被禁用<br>
+        · 页面隐藏时自动暂停获取
+    </div>
+    <div style="display:flex; gap:10px; justify-content:center;">
+        <button onclick="ShowOrhidenWindowsCardWithCenterSreen(0)" style="padding:8px 20px; border:1px solid var(--color-border-card); background:transparent; color:var(--color-text-secondary); border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px;">取消</button>
+        <button onclick="__confirmEnterWorld()" style="padding:8px 20px; background:var(--color-primary); color:#fff; border:none; border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px;">我已知晓，进入</button>
+    </div>
+</div>
+`);
+}
+
+function __showWorldIdleCard() {
+    UpdataWindowsCardWithCenterSreen(`
+<div style="padding:8px 4px 4px; text-align:center;">
+    <div style="font-size:28px; margin-bottom:12px;">
+        <i class="fa fa-coffee" style="color:var(--color-text-tertiary);"></i>
+    </div>
+    <div style="font-size:18px; color:var(--color-text-primary); margin-bottom:12px; letter-spacing:2px;">已进入节能模式</div>
+    <div style="font-size:14px; color:var(--color-text-tertiary); line-height:1.8; margin-bottom:18px;">
+        检测到您长时间未操作，已降低消息刷新频率。<br>
+        点击任意位置即可恢复正常。
+    </div>
+    <button onclick="ShowOrhidenWindowsCardWithCenterSreen(0)" style="padding:8px 20px; background:var(--color-primary); color:#fff; border:none; border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px;">知道了</button>
+</div>
+`);
+}
+
+function __showWorldBannedCard() {
+    UpdataWindowsCardWithCenterSreen(`
+<div style="padding:8px 4px 4px; text-align:center;">
+    <div style="font-size:28px; margin-bottom:12px;">
+        <i class="fa fa-ban" style="color:#ef4444;"></i>
+    </div>
+    <div style="font-size:18px; color:var(--color-text-primary); margin-bottom:12px; letter-spacing:2px;">功能已被禁用</div>
+    <div style="font-size:14px; color:var(--color-text-tertiary); line-height:1.8; margin-bottom:18px;">
+        检测到长时间挂机，世界频道已被暂时禁用。<br>
+        请刷新页面后重新进入。
+    </div>
+    <button onclick="location.reload()" style="padding:8px 20px; background:var(--color-primary); color:#fff; border:none; border-radius:8px; cursor:pointer; font-family:inherit; font-size:14px;">刷新页面</button>
+</div>
+`);
+}
+
+function __confirmEnterWorld() {
+    ShowOrhidenWindowsCardWithCenterSreen(0);
     ToggleWorldChat();
+}
+
+function __worldKickActivity() {
+    __worldLastActivity = Date.now();
+    if (__worldBanned) return;
+    if (__worldIdleMode) {
+        __worldIdleMode = false;
+        __worldWarned = false;
+        __worldRestartPolling();
+        const statusEl = document.getElementById('world-chat-status');
+        if (statusEl) { statusEl.textContent = '已连接'; statusEl.style.color = 'var(--color-success,#10b981)'; }
+    }
+}
+
+function __worldCheckIdle() {
+    if (__worldBanned) return;
+    const elapsed = Date.now() - __worldLastActivity;
+    if (elapsed >= __WORLD_BAN_THRESHOLD) {
+        __worldBanned = true;
+        __worldStopAll();
+        __showWorldBannedCard();
+        return;
+    }
+    if (elapsed >= __WORLD_IDLE_THRESHOLD && !__worldIdleMode) {
+        __worldIdleMode = true;
+        if (__worldEventSource) {
+            __worldEventSource.close();
+            __worldEventSource = null;
+        }
+        if (WroldALL) clearInterval(WroldALL);
+        WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_IDLE);
+        const statusEl = document.getElementById('world-chat-status');
+        if (statusEl) { statusEl.textContent = '节能模式'; statusEl.style.color = 'var(--color-text-tertiary,#9ca3af)'; }
+        if (!__worldWarned) {
+            __worldWarned = true;
+            __showWorldIdleCard();
+        }
+    }
+}
+
+function __worldStopAll() {
+    __worldChatActive = false;
+    if (__worldEventSource) {
+        __worldEventSource.close();
+        __worldEventSource = null;
+    }
+    if (WroldALL) {
+        clearInterval(WroldALL);
+        WroldALL = null;
+    }
+    if (__worldInactiveTimer) {
+        clearInterval(__worldInactiveTimer);
+        __worldInactiveTimer = null;
+    }
+    const btn = document.getElementById('world-chat-toggle');
+    const statusEl = document.getElementById('world-chat-status');
+    const sendBtn = document.getElementById('world-chat-send');
+    if (btn) {
+        btn.textContent = '开始获取';
+        btn.setAttribute('onclick', 'OpenTheWorld()');
+    }
+    if (statusEl) { statusEl.textContent = '已断开'; statusEl.style.color = 'var(--color-text-tertiary,#9ca3af)'; }
+    if (sendBtn) sendBtn.disabled = true;
+}
+
+function __worldRestartPolling() {
+    if (!__worldChatActive) return;
+    if (__worldPageHidden) return;
+    if (__worldEventSource) {
+        __worldEventSource.close();
+        __worldEventSource = null;
+    }
+    if (WroldALL) {
+        clearInterval(WroldALL);
+        WroldALL = null;
+    }
+    if (typeof EventSource !== 'undefined') {
+        __worldStartSSE();
+    } else {
+        WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_NORMAL);
+    }
+}
+
+function __worldStartSSE() {
+    if (__worldEventSource) return;
+    try {
+        __worldEventSource = new EventSource('/api/World/stream');
+        __worldEventSource.onmessage = function(e) {
+            try {
+                const data = JSON.parse(e.data);
+                WriteInWorldDom(data);
+            } catch (err) {}
+        };
+        __worldEventSource.onerror = function() {
+            if (__worldEventSource) {
+                __worldEventSource.close();
+                __worldEventSource = null;
+            }
+            if (__worldChatActive && !__worldIdleMode && !__worldPageHidden) {
+                WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_NORMAL);
+            }
+        };
+    } catch (e) {
+        WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_NORMAL);
+    }
 }
 
 function ToggleWorldChat() {
@@ -1179,20 +1359,78 @@ function ToggleWorldChat() {
     const statusEl = document.getElementById('world-chat-status');
     const sendBtn = document.getElementById('world-chat-send');
     if (__worldChatActive) {
-        clearInterval(WroldALL);
-        WroldALL = null;
-        __worldChatActive = false;
-        if (btn) btn.textContent = '开始获取';
-        if (statusEl) { statusEl.textContent = '已断开'; statusEl.style.color = 'var(--color-text-tertiary,#9ca3af)'; }
-        if (sendBtn) sendBtn.disabled = true;
+        __worldStopAll();
+        if (btn) btn.setAttribute('onclick', 'OpenTheWorld()');
     } else {
+        if (__worldBanned) {
+            __showWorldBannedCard();
+            return;
+        }
         __worldChatActive = true;
-        if (btn) btn.textContent = '停止获取';
+        __worldLastActivity = Date.now();
+        __worldIdleMode = false;
+        __worldWarned = false;
+        if (btn) {
+            btn.textContent = '停止获取';
+            btn.setAttribute('onclick', 'ToggleWorldChat()');
+        }
         if (statusEl) { statusEl.textContent = '已连接'; statusEl.style.color = 'var(--color-success,#10b981)'; }
         if (sendBtn && typeof UserId !== 'undefined' && UserId) sendBtn.disabled = false;
-        FetchWorldMessages();
-        WroldALL = setInterval(FetchWorldMessages, 1000);
+        __worldRestartPolling();
+        if (!__worldInactiveTimer) {
+            __worldInactiveTimer = setInterval(__worldCheckIdle, 30000);
+        }
+        if (!__worldPageListenerBound) {
+            __worldBindPageListeners();
+        }
+        if (!__worldActivityListenerBound) {
+            __worldBindActivityListeners();
+        }
     }
+}
+
+let __worldPageListenerBound = false;
+let __worldActivityListenerBound = false;
+
+function __worldBindPageListeners() {
+    __worldPageListenerBound = true;
+    document.addEventListener('visibilitychange', function() {
+        if (!__worldChatActive) return;
+        if (document.hidden) {
+            __worldPageHidden = true;
+            if (__worldEventSource) {
+                __worldEventSource.close();
+                __worldEventSource = null;
+            }
+            if (WroldALL) {
+                clearInterval(WroldALL);
+                WroldALL = null;
+            }
+            const statusEl = document.getElementById('world-chat-status');
+            if (statusEl) { statusEl.textContent = '已暂停'; statusEl.style.color = 'var(--color-text-tertiary,#9ca3af)'; }
+        } else {
+            __worldPageHidden = false;
+            __worldKickActivity();
+            const statusEl = document.getElementById('world-chat-status');
+            if (statusEl) {
+                if (__worldIdleMode) { statusEl.textContent = '节能模式'; statusEl.style.color = 'var(--color-text-tertiary,#9ca3af)'; }
+                else { statusEl.textContent = '已连接'; statusEl.style.color = 'var(--color-success,#10b981)'; }
+            }
+            if (!__worldIdleMode) {
+                __worldRestartPolling();
+            }
+        }
+    });
+}
+
+function __worldBindActivityListeners() {
+    __worldActivityListenerBound = true;
+    const events = ['mousedown', 'keydown', 'touchstart', 'scroll', 'focus'];
+    events.forEach(function(evt) {
+        document.addEventListener(evt, function() {
+            if (__worldChatActive) __worldKickActivity();
+        }, true);
+    });
 }
 
 function FetchWorldMessages() {
@@ -1218,15 +1456,12 @@ function WriteInWorldDom(data) {
         __worldLastMsgSignature = '';
         return;
     }
-    // 生成数据签名，内容未变则跳过渲染
     const sig = data.map(m => m.sender_id + '|' + m.content + '|' + (m.created_at || '')).join(';;');
     if (sig === __worldLastMsgSignature) return;
     __worldLastMsgSignature = sig;
 
     const myId = (typeof UserId !== 'undefined') ? UserId : null;
-    // 检查是否有空容器或占位
     const isEmpty = dom.querySelector('.world-chat-empty') || !dom.querySelector('.world-msg');
-    // 记录旧消息ID集合（用 data-sig 属性）
     const oldSigs = new Set();
     dom.querySelectorAll('.world-msg[data-sig]').forEach(el => oldSigs.add(el.dataset.sig));
 
@@ -1235,11 +1470,9 @@ function WriteInWorldDom(data) {
     for (let i = data.length - 1; i >= 0; i--) {
         const msg = data[i];
         const msgSig = (msg.sender_id || '') + '|' + (msg.created_at || '') + '|' + (msg.content || '');
-        // 已存在的消息不重建
         if (!isEmpty && oldSigs.has(msgSig)) continue;
         const isMe = myId && msg.sender_id === myId;
         const name = msg.sender_name || '匿名';
-        // 时间：服务端返回UTC无时区，补Z转为本地时区
         let time = '';
         if (msg.created_at) {
             let ts = msg.created_at;
@@ -1266,10 +1499,8 @@ function WriteInWorldDom(data) {
     if (isEmpty) {
         dom.innerHTML = html;
     } else if (html) {
-        // 只追加新消息，保留已有DOM和滚动位置
         dom.insertAdjacentHTML('beforeend', html);
     }
-    // 新消息时滚到底部
     if (html) dom.scrollTop = dom.scrollHeight;
 
     needFetch.forEach(sid => {
@@ -1289,9 +1520,10 @@ function SendWorldMessage() {
     if (!input) return;
     const content = input.value.trim();
     if (!content) return;
+    __worldKickActivity();
     const now = Date.now();
-    if (now - __worldLastSendTime < 1000) {
-        const remain = Math.ceil((1000 - (now - __worldLastSendTime)) / 100) / 10;
+    if (now - __worldLastSendTime < __WORLD_SEND_INTERVAL) {
+        const remain = Math.ceil((__WORLD_SEND_INTERVAL - (now - __worldLastSendTime)) / 100) / 10;
         const sendBtn = document.getElementById('world-chat-send');
         if (sendBtn) {
             const orig = sendBtn.innerHTML;
@@ -1299,7 +1531,7 @@ function SendWorldMessage() {
             sendBtn.disabled = true;
             setTimeout(() => {
                 if (sendBtn) { sendBtn.innerHTML = orig; sendBtn.disabled = false; }
-            }, 1000 - (now - __worldLastSendTime));
+            }, __WORLD_SEND_INTERVAL - (now - __worldLastSendTime));
         }
         return;
     }
@@ -1315,7 +1547,6 @@ function SendWorldMessage() {
         .then(data => {
             if (data.success) {
                 input.value = '';
-                FetchWorldMessages();
             } else {
                 alert(data.message || '发送失败');
             }
