@@ -467,10 +467,18 @@ body.night-mode #header #search_Button_ICON {
 #header #user-name {
     display: inline-block;
     max-width: 200px;
+    vertical-align: middle;
+}
+
+.Username {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    vertical-align: middle;
+}
+
+.Username * {
+    display: inline !important;
+    white-space: nowrap !important;
 }
 
 #header #user-name * {
@@ -2147,9 +2155,6 @@ input {
 .user-profile-info h2 div#user-profile-name {
     display: inline-block;
     max-width: 480px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     vertical-align: middle;
 }
 
@@ -2191,9 +2196,6 @@ input {
     text-align: left;
     display: inline-block;
     max-width: 480px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     vertical-align: middle;
 }
 
