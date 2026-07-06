@@ -1193,7 +1193,6 @@ let __worldChatActive = false;
 let __worldLastSendTime = 0;
 let __worldAvatarCache = {};
 let __worldAvatarLoading = {};
-let __worldEventSource = null;
 let __worldInactiveTimer = null;
 let __worldIdleMode = false;
 let __worldWarned = false;
@@ -1204,8 +1203,8 @@ let __worldPageHidden = false;
 const __WORLD_SEND_INTERVAL = 2000;
 const __WORLD_IDLE_THRESHOLD = 2 * 60 * 1000;
 const __WORLD_BAN_THRESHOLD = 10 * 60 * 1000;
-const __WORLD_POLL_NORMAL = 1000;
-const __WORLD_POLL_IDLE = 5000;
+const __WORLD_POLL_NORMAL = 3000;
+const __WORLD_POLL_IDLE = 15000;
 const __WORLD_LOCAL_STORAGE_KEY = 'fairy_world_messages';
 
 function __worldSaveMessages(messages) {
@@ -1342,10 +1341,6 @@ function __worldCheckIdle() {
     }
     if (elapsed >= __WORLD_IDLE_THRESHOLD && !__worldIdleMode) {
         __worldIdleMode = true;
-        if (__worldEventSource) {
-            __worldEventSource.close();
-            __worldEventSource = null;
-        }
         if (WroldALL) clearInterval(WroldALL);
         WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_IDLE);
         const statusEl = document.getElementById('world-chat-status');
@@ -1359,10 +1354,6 @@ function __worldCheckIdle() {
 
 function __worldStopAll() {
     __worldChatActive = false;
-    if (__worldEventSource) {
-        __worldEventSource.close();
-        __worldEventSource = null;
-    }
     if (WroldALL) {
         clearInterval(WroldALL);
         WroldALL = null;
@@ -1385,47 +1376,11 @@ function __worldStopAll() {
 function __worldRestartPolling() {
     if (!__worldChatActive) return;
     if (__worldPageHidden) return;
-    if (__worldEventSource) {
-        __worldEventSource.close();
-        __worldEventSource = null;
-    }
     if (WroldALL) {
         clearInterval(WroldALL);
         WroldALL = null;
     }
-    if (typeof EventSource !== 'undefined') {
-        __worldStartSSE();
-    } else {
-        WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_NORMAL);
-    }
-}
-
-function __worldStartSSE() {
-    if (__worldEventSource) return;
-    const cached = __worldLoadMessages();
-    if (cached) {
-        WriteInWorldDom(cached);
-    }
-    try {
-        __worldEventSource = new EventSource('/api/World/stream');
-        __worldEventSource.onmessage = function(e) {
-            try {
-                const data = JSON.parse(e.data);
-                WriteInWorldDom(data);
-            } catch (err) {}
-        };
-        __worldEventSource.onerror = function() {
-            if (__worldEventSource) {
-                __worldEventSource.close();
-                __worldEventSource = null;
-            }
-            if (__worldChatActive && !__worldIdleMode && !__worldPageHidden) {
-                WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_NORMAL);
-            }
-        };
-    } catch (e) {
-        WroldALL = setInterval(FetchWorldMessages, __WORLD_POLL_NORMAL);
-    }
+    WroldALL = setInterval(FetchWorldMessages, __worldIdleMode ? __WORLD_POLL_IDLE : __WORLD_POLL_NORMAL);
 }
 
 function ToggleWorldChat() {
@@ -1472,10 +1427,6 @@ function __worldBindPageListeners() {
         if (!__worldChatActive) return;
         if (document.hidden) {
             __worldPageHidden = true;
-            if (__worldEventSource) {
-                __worldEventSource.close();
-                __worldEventSource = null;
-            }
             if (WroldALL) {
                 clearInterval(WroldALL);
                 WroldALL = null;
@@ -1508,11 +1459,7 @@ function __worldBindActivityListeners() {
 }
 
 function FetchWorldMessages() {
-    fetch('/api/World/ALL', {
-        method: 'POST',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-    })
+    fetch('/api/World/ALL')
         .then(res => res.json())
         .then(data => { WriteInWorldDom(data); })
         .catch(() => {});
@@ -2373,9 +2320,20 @@ function initHomePage() {
     loadHomePosts();
 }
 
-function loadHomePosts() {
+let __homePostsCache = null;
+
+function loadHomePosts(forceRefresh) {
     const list = document.getElementById('home-post-list');
     if (!list) return;
+
+    if (!forceRefresh && __homePostsCache) {
+        let html = '';
+        __homePostsCache.forEach(post => {
+            html += renderPostCard(post);
+        });
+        list.innerHTML = html;
+        return;
+    }
 
     const btn = document.getElementById('home-refresh-btn');
     if (btn) {
@@ -2384,7 +2342,7 @@ function loadHomePosts() {
         if (icon) icon.classList.add('fa-spin');
     }
 
-    fetch('/api/posts/random?count=20')
+    fetch('/api/posts/random')
         .then(res => res.json())
         .then(data => {
             if (!data.success || !data.posts) {
@@ -2397,6 +2355,7 @@ function loadHomePosts() {
                 return;
             }
 
+            __homePostsCache = posts;
             let html = '';
             posts.forEach(post => {
                 html += renderPostCard(post);
@@ -2416,7 +2375,8 @@ function loadHomePosts() {
 }
 
 function refreshHomePosts() {
-    loadHomePosts();
+    __homePostsCache = null;
+    loadHomePosts(true);
 }
 
 function initForumPages() {
