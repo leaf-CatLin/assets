@@ -1478,7 +1478,8 @@ function WriteInWorldDom(data) {
     const dom = document.getElementById('WorldMessageDOM');
     if (!dom) return;
     if (!data || data.length === 0) {
-        if (!dom.querySelector('.world-chat-empty')) {
+        const hasMessages = dom.querySelector('.world-msg');
+        if (!hasMessages && !dom.querySelector('.world-chat-empty')) {
             dom.innerHTML = '<div class="world-chat-empty">暂无消息，快来抢沙发~</div>';
         }
         __worldLastMsgSignature = '';
@@ -1601,11 +1602,591 @@ function SendWorldMessage() {
 
 
 
+// ==================== 论坛帖子系统 ====================
+
+let __forumCurrentPage = 1;
+let __forumCurrentCategory = 'all';
+let __forumLoading = false;
+let __forumHasMore = true;
+
+const CATEGORY_LABELS = {
+    'general': '综合',
+    'talk': '闲聊',
+    'question': '求助',
+    'share': '分享',
+    'creative': '创作'
+};
+
+const CATEGORY_COLORS = {
+    'general': '#6A8C89',
+    'talk': '#f59e0b',
+    'question': '#ef4444',
+    'share': '#10b981',
+    'creative': '#8b5cf6'
+};
+
+function initForumPage() {
+    const list = document.getElementById('forum-post-list');
+    if (!list) return;
+
+    __forumCurrentPage = 1;
+    __forumCurrentCategory = 'all';
+    __forumHasMore = true;
+
+    const tabs = document.querySelectorAll('.forum-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            tabs.forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            __forumCurrentCategory = this.dataset.category;
+            __forumCurrentPage = 1;
+            __forumHasMore = true;
+            list.innerHTML = '<div class="forum-loading">加载中...</div>';
+            loadForumPosts();
+        });
+    });
+
+    loadForumPosts();
+}
+
+function loadForumPosts() {
+    const list = document.getElementById('forum-post-list');
+    if (!list || __forumLoading || !__forumHasMore) return;
+    __forumLoading = true;
+
+    const category = __forumCurrentCategory === 'all' ? null : __forumCurrentCategory;
+    let url = `/api/posts?page=${__forumCurrentPage}&page_size=20`;
+    if (category) url += `&category=${encodeURIComponent(category)}`;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success || !data.posts) {
+                list.innerHTML = '<div class="forum-empty">加载失败</div>';
+                return;
+            }
+            const posts = data.posts;
+            const isFirstPage = __forumCurrentPage === 1;
+
+            if (posts.length === 0 && isFirstPage) {
+                list.innerHTML = '<div class="forum-empty">暂无帖子，快来发第一篇吧~</div>';
+                __forumHasMore = false;
+                return;
+            }
+
+            if (posts.length < 20) {
+                __forumHasMore = false;
+            }
+
+            let html = '';
+            posts.forEach(post => {
+                html += renderPostCard(post);
+            });
+
+            if (isFirstPage) {
+                list.innerHTML = html;
+            } else {
+                list.insertAdjacentHTML('beforeend', html);
+            }
+
+            const loadMore = document.getElementById('forum-load-more');
+            if (loadMore) {
+                loadMore.style.display = __forumHasMore ? 'flex' : 'none';
+            }
+        })
+        .catch(() => {
+            if (__forumCurrentPage === 1) {
+                list.innerHTML = '<div class="forum-empty">加载失败</div>';
+            }
+        })
+        .finally(() => {
+            __forumLoading = false;
+        });
+}
+
+function loadMorePosts() {
+    __forumCurrentPage++;
+    loadForumPosts();
+}
+
+function renderPostCard(post) {
+    const catColor = CATEGORY_COLORS[post.category] || '#6A8C89';
+    const catLabel = CATEGORY_LABELS[post.category] || post.category;
+    let summary = post.summary || '';
+    summary = summary.replace(/<[^>]+>/g, '').substring(0, 100);
+
+    let timeStr = '';
+    if (post.created_at) {
+        let ts = post.created_at;
+        if (!/[Z+\-]\d{2}:\d{2}$/.test(ts) && !ts.endsWith('Z')) ts += 'Z';
+        const d = new Date(ts);
+        const now = new Date();
+        const diff = (now - d) / 1000;
+        if (diff < 60) timeStr = '刚刚';
+        else if (diff < 3600) timeStr = Math.floor(diff / 60) + '分钟前';
+        else if (diff < 86400) timeStr = Math.floor(diff / 3600) + '小时前';
+        else if (diff < 2592000) timeStr = Math.floor(diff / 86400) + '天前';
+        else timeStr = d.toLocaleDateString();
+    }
+
+    return `
+<a class="post-card" href="/post/${escapeHtml(post.id)}">
+    <div class="post-card-left">
+        <div class="post-card-avatar">
+            <img src="${escapeHtml(post.user_avatar || '')}" alt="" />
+        </div>
+    </div>
+    <div class="post-card-body">
+        <div class="post-card-header">
+            <span class="post-card-category" style="background:${catColor}22;color:${catColor};">${catLabel}</span>
+            <span class="post-card-author">${escapeHtml(post.user_name || '匿名')}</span>
+            <span class="post-card-time">${timeStr}</span>
+        </div>
+        <h3 class="post-card-title">${escapeHtml(post.title)}</h3>
+        <p class="post-card-summary">${escapeHtml(summary)}${summary.length >= 100 ? '...' : ''}</p>
+        <div class="post-card-footer">
+            <span class="post-card-stats">
+                <i class="fa fa-eye"></i> ${post.views || 0}
+            </span>
+            <span class="post-card-stats">
+                <i class="fa fa-thumbs-up"></i> ${post.likes || 0}
+            </span>
+            <span class="post-card-stats">
+                <i class="fa fa-comment"></i> 评论
+            </span>
+        </div>
+    </div>
+</a>`;
+}
+
+
+// ==================== 帖子详情 ====================
+
+let __currentPostId = null;
+let __postLiked = false;
+
+function initPostDetailPage() {
+    const container = document.getElementById('post-detail-container');
+    if (!container) return;
+
+    const path = window.location.pathname;
+    const match = path.match(/\/post\/([^/]+)/);
+    if (!match) {
+        container.innerHTML = '<div class="post-error">帖子不存在</div>';
+        return;
+    }
+    __currentPostId = match[1];
+    __postLiked = false;
+
+    fetch(`/api/posts/${__currentPostId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                container.innerHTML = '<div class="post-error">帖子不存在</div>';
+                return;
+            }
+            renderPostDetail(data.post, data.comments);
+        })
+        .catch(() => {
+            container.innerHTML = '<div class="post-error">加载失败</div>';
+        });
+}
+
+function renderPostDetail(post, comments) {
+    const container = document.getElementById('post-detail-container');
+    if (!container) return;
+
+    const catColor = CATEGORY_COLORS[post.category] || '#6A8C89';
+    const catLabel = CATEGORY_LABELS[post.category] || post.category;
+
+    let timeStr = '';
+    if (post.created_at) {
+        let ts = post.created_at;
+        if (!/[Z+\-]\d{2}:\d{2}$/.test(ts) && !ts.endsWith('Z')) ts += 'Z';
+        const d = new Date(ts);
+        timeStr = d.toLocaleString();
+    }
+
+    let commentsHtml = '';
+    if (comments && comments.length > 0) {
+        comments.slice().reverse().forEach(c => {
+            commentsHtml += renderComment(c);
+        });
+    } else {
+        commentsHtml = '<div class="comment-empty">暂无评论，快来抢沙发~</div>';
+    }
+
+    container.innerHTML = `
+<div class="post-detail">
+    <div class="post-detail-header">
+        <a href="javascript:history.back()" class="post-back-btn">
+            <i class="fa fa-arrow-left"></i> 返回
+        </a>
+    </div>
+
+    <article class="post-content">
+        <div class="post-meta-top">
+            <span class="post-category-badge" style="background:${catColor}22;color:${catColor};">${catLabel}</span>
+        </div>
+        <h1 class="post-title">${escapeHtml(post.title)}</h1>
+
+        <div class="post-author-row">
+            <a href="/users/${escapeHtml(post.user_id)}" class="post-author-avatar">
+                <img src="${escapeHtml(post.user_avatar || '')}" alt="" />
+            </a>
+            <div class="post-author-info">
+                <a href="/users/${escapeHtml(post.user_id)}" class="post-author-name">${escapeHtml(post.user_name || '匿名')}</a>
+                <div class="post-author-meta">
+                    <span>${timeStr}</span>
+                    <span>·</span>
+                    <span><i class="fa fa-eye"></i> ${post.views || 0}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="post-body-html">
+            ${post.content || ''}
+        </div>
+
+        <div class="post-actions">
+            <button class="post-action-btn ${__postLiked ? 'liked' : ''}" id="post-like-btn" onclick="togglePostLike()">
+                <i class="fa fa-thumbs-up"></i>
+                <span id="post-like-count">${post.likes || 0}</span>
+            </button>
+            <button class="post-action-btn" onclick="document.getElementById('comment-input').focus()">
+                <i class="fa fa-comment"></i>
+                <span>${comments ? comments.length : 0}</span>
+            </button>
+            <button class="post-action-btn" onclick="sharePost()">
+                <i class="fa fa-share-alt"></i>
+                <span>分享</span>
+            </button>
+        </div>
+    </article>
+
+    <div class="comment-section">
+        <div class="comment-section-title">评论区</div>
+        <div class="comment-input-bar">
+            <input type="text" id="comment-input" placeholder="写下你的评论..." maxlength="500" />
+            <button class="comment-send-btn" onclick="submitComment()">发送</button>
+        </div>
+        <div class="comment-list" id="comment-list">
+            ${commentsHtml}
+        </div>
+    </div>
+</div>`;
+
+    const commentInput = document.getElementById('comment-input');
+    if (commentInput) {
+        commentInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitComment();
+            }
+        });
+    }
+}
+
+function togglePostLike() {
+    if (!__currentPostId) return;
+    const btn = document.getElementById('post-like-btn');
+    if (!btn || !UserId) {
+        window.location.href = '/login';
+        return;
+    }
+    if (__postLiked) return;
+
+    fetch(`/api/posts/${__currentPostId}/like`, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                __postLiked = true;
+                btn.classList.add('liked');
+                const count = document.getElementById('post-like-count');
+                if (count) count.textContent = data.likes || 0;
+            }
+        })
+        .catch(() => {});
+}
+
+function sharePost() {
+    if (navigator.share) {
+        navigator.share({
+            title: document.title,
+            url: window.location.href
+        });
+    } else {
+        navigator.clipboard && navigator.clipboard.writeText(window.location.href);
+        alert('链接已复制到剪贴板');
+    }
+}
+
+function renderComment(c) {
+    let timeStr = '';
+    if (c.created_at) {
+        let ts = c.created_at;
+        if (!/[Z+\-]\d{2}:\d{2}$/.test(ts) && !ts.endsWith('Z')) ts += 'Z';
+        const d = new Date(ts);
+        const now = new Date();
+        const diff = (now - d) / 1000;
+        if (diff < 60) timeStr = '刚刚';
+        else if (diff < 3600) timeStr = Math.floor(diff / 60) + '分钟前';
+        else if (diff < 86400) timeStr = Math.floor(diff / 3600) + '小时前';
+        else timeStr = d.toLocaleDateString();
+    }
+
+    return `
+<div class="comment-item">
+    <a href="/users/${escapeHtml(c.user_id)}" class="comment-avatar">
+        <img src="${escapeHtml(c.user_avatar || '')}" alt="" />
+    </a>
+    <div class="comment-body">
+        <div class="comment-header">
+            <a href="/users/${escapeHtml(c.user_id)}" class="comment-author">${escapeHtml(c.user_name || '匿名')}</a>
+            <span class="comment-time">${timeStr}</span>
+        </div>
+        <div class="comment-text">${escapeHtml(c.content || '')}</div>
+        <div class="comment-footer">
+            <span class="comment-like">
+                <i class="fa fa-thumbs-o-up"></i> ${c.likes || 0}
+            </span>
+        </div>
+    </div>
+</div>`;
+}
+
+function submitComment() {
+    if (!__currentPostId) return;
+    if (!UserId) {
+        window.location.href = '/login';
+        return;
+    }
+    const input = document.getElementById('comment-input');
+    if (!input) return;
+    const content = input.value.trim();
+    if (!content) return;
+
+    const sendBtn = document.querySelector('.comment-send-btn');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '发送中'; }
+
+    fetch(`/api/posts/${__currentPostId}/comments/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content })
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.comment) {
+                input.value = '';
+                const list = document.getElementById('comment-list');
+                if (list) {
+                    const empty = list.querySelector('.comment-empty');
+                    if (empty) empty.remove();
+                    list.insertAdjacentHTML('beforeend', renderComment(data.comment));
+                    list.scrollTop = list.scrollHeight;
+                }
+            } else {
+                alert(data.message || '评论失败');
+            }
+        })
+        .catch(() => { alert('网络错误'); })
+        .finally(() => {
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '发送'; }
+        });
+}
+
+
+// ==================== 发布帖子 ====================
+
+let __selectedCategory = 'general';
+
+function initPostCreatePage() {
+    const editor = document.getElementById('post-content-editor');
+    if (!editor) return;
+
+    const chips = document.querySelectorAll('#form-category-select .category-chip');
+    chips.forEach(chip => {
+        chip.addEventListener('click', function() {
+            chips.forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+            __selectedCategory = this.dataset.value;
+        });
+    });
+}
+
+function insertFormat(type) {
+    const editor = document.getElementById('post-content-editor');
+    if (!editor) return;
+    editor.focus();
+
+    const selection = window.getSelection();
+    if (!selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const selectedText = range.toString() || '输入内容';
+
+    let html = '';
+    switch (type) {
+        case 'b': html = `<strong>${selectedText}</strong>`; break;
+        case 'i': html = `<em>${selectedText}</em>`; break;
+        case 'u': html = `<u>${selectedText}</u>`; break;
+        case 's': html = `<del>${selectedText}</del>`; break;
+        case 'h2': html = `<h2 style="font-size:22px;margin:16px 0 8px;">${selectedText}</h2>`; break;
+        case 'quote': html = `<blockquote style="border-left:3px solid var(--color-primary);padding-left:12px;color:var(--color-text-secondary);margin:8px 0;">${selectedText}</blockquote>`; break;
+        case 'code': html = `<code style="background:var(--color-bg-icon);padding:2px 6px;border-radius:4px;font-family:monospace;">${selectedText}</code>`; break;
+        case 'ul': html = `<ul style="margin:8px 0;padding-left:20px;"><li>${selectedText}</li><li>列表项2</li></ul>`; break;
+        case 'ol': html = `<ol style="margin:8px 0;padding-left:20px;"><li>${selectedText}</li><li>列表项2</li></ol>`; break;
+        case 'link':
+            const url = prompt('请输入链接地址:', 'https://');
+            if (url) html = `<a href="${escapeHtml(url)}" target="_blank" style="color:var(--color-primary);">${selectedText}</a>`;
+            else return;
+            break;
+        case 'image':
+            const imgUrl = prompt('请输入图片地址:', 'https://');
+            if (imgUrl) html = `<img src="${escapeHtml(imgUrl)}" alt="" style="max-width:100%;border-radius:8px;margin:8px 0;" />`;
+            else return;
+            break;
+        case 'color':
+            html = `<span style="color:var(--color-primary);">${selectedText}</span>`;
+            break;
+        case 'center':
+            html = `<div style="text-align:center;">${selectedText}</div>`;
+            break;
+        default: return;
+    }
+
+    range.deleteContents();
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+    const frag = document.createDocumentFragment();
+    let lastNode = null;
+    while (temp.firstChild) {
+        lastNode = frag.appendChild(temp.firstChild);
+    }
+    range.insertNode(frag);
+    if (lastNode) {
+        range.setStartAfter(lastNode);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+}
+
+function submitPost() {
+    if (!UserId) {
+        window.location.href = '/login';
+        return;
+    }
+    const titleInput = document.getElementById('post-title-input');
+    const editor = document.getElementById('post-content-editor');
+    if (!titleInput || !editor) return;
+
+    const title = titleInput.value.trim();
+    const content = editor.innerHTML.trim();
+
+    if (!title) { alert('请输入标题'); return; }
+    if (title.length > 100) { alert('标题过长（最多100字）'); return; }
+    if (!content || content === '<br>') { alert('请输入内容'); return; }
+
+    const btn = document.getElementById('post-submit-btn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发布中'; }
+
+    fetch('/api/posts/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            title: title,
+            content: content,
+            category: __selectedCategory
+        })
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('发布成功');
+                window.location.href = `/post/${data.id}`;
+            } else {
+                alert(data.message || '发布失败');
+            }
+        })
+        .catch(() => { alert('网络错误，发布失败'); })
+        .finally(() => {
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa fa-paper-plane"></i> 发布'; }
+        });
+}
+
+
+// ==================== Action 扩展 ====================
+
+function initHomePage() {
+    const list = document.getElementById('home-post-list');
+    if (!list) return;
+    loadHomePosts();
+}
+
+function loadHomePosts() {
+    const list = document.getElementById('home-post-list');
+    if (!list) return;
+
+    const btn = document.getElementById('home-refresh-btn');
+    if (btn) {
+        btn.disabled = true;
+        const icon = btn.querySelector('.fa-refresh');
+        if (icon) icon.classList.add('fa-spin');
+    }
+
+    fetch('/api/posts/random?count=20')
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success || !data.posts) {
+                list.innerHTML = '<div class="forum-empty">加载失败</div>';
+                return;
+            }
+            const posts = data.posts;
+            if (posts.length === 0) {
+                list.innerHTML = '<div class="forum-empty">还没有帖子，快来发第一篇吧~</div>';
+                return;
+            }
+
+            const tag = document.getElementById('home-feed-tag');
+            if (tag) {
+                tag.textContent = data.personalized ? '为你精选' : '随机推荐';
+            }
+
+            let html = '';
+            posts.forEach(post => {
+                html += renderPostCard(post);
+            });
+            list.innerHTML = html;
+        })
+        .catch(() => {
+            list.innerHTML = '<div class="forum-empty">加载失败</div>';
+        })
+        .finally(() => {
+            if (btn) {
+                btn.disabled = false;
+                const icon = btn.querySelector('.fa-refresh');
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        });
+}
+
+function refreshHomePosts() {
+    loadHomePosts();
+}
+
+function initForumPages() {
+    initHomePage();
+    initForumPage();
+    initPostDetailPage();
+    initPostCreatePage();
+}
+
 loadUserInfo().then(() => {
     loadGetHtml().then(() => {
         initAuthPage();
         initMouseLinuxPage();
         initUserProfilePage();
+        initForumPages();
         Action()
     });
 });
