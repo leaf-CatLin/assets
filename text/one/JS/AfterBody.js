@@ -1206,26 +1206,51 @@ function FetchWorldMessages() {
         .catch(() => {});
 }
 
+let __worldLastMsgSignature = '';
+
 function WriteInWorldDom(data) {
     const dom = document.getElementById('WorldMessageDOM');
     if (!dom) return;
     if (!data || data.length === 0) {
-        dom.innerHTML = '<div class="world-chat-empty">暂无消息，快来抢沙发~</div>';
+        if (!dom.querySelector('.world-chat-empty')) {
+            dom.innerHTML = '<div class="world-chat-empty">暂无消息，快来抢沙发~</div>';
+        }
+        __worldLastMsgSignature = '';
         return;
     }
+    // 生成数据签名，内容未变则跳过渲染
+    const sig = data.map(m => m.sender_id + '|' + m.content + '|' + (m.created_at || '')).join(';;');
+    if (sig === __worldLastMsgSignature) return;
+    __worldLastMsgSignature = sig;
+
     const myId = (typeof UserId !== 'undefined') ? UserId : null;
+    // 检查是否有空容器或占位
+    const isEmpty = dom.querySelector('.world-chat-empty') || !dom.querySelector('.world-msg');
+    // 记录旧消息ID集合（用 data-sig 属性）
+    const oldSigs = new Set();
+    dom.querySelectorAll('.world-msg[data-sig]').forEach(el => oldSigs.add(el.dataset.sig));
+
     let html = '';
     const needFetch = [];
     for (let i = data.length - 1; i >= 0; i--) {
         const msg = data[i];
+        const msgSig = (msg.sender_id || '') + '|' + (msg.created_at || '') + '|' + (msg.content || '');
+        // 已存在的消息不重建
+        if (!isEmpty && oldSigs.has(msgSig)) continue;
         const isMe = myId && msg.sender_id === myId;
         const name = msg.sender_name || '匿名';
-        const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+        // 时间：服务端返回UTC无时区，补Z转为本地时区
+        let time = '';
+        if (msg.created_at) {
+            let ts = msg.created_at;
+            if (!/[Z+\-]\d{2}:\d{2}$/.test(ts) && !ts.endsWith('Z')) ts += 'Z';
+            time = new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
         const avatar = msg.sender_id && __worldAvatarCache[msg.sender_id] !== undefined ? __worldAvatarCache[msg.sender_id] : null;
         const avatarHtml = avatar
             ? `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`
             : '<i class="fa fa-user world-msg-avatar-fa"></i>';
-        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-sender="${escapeHtml(msg.sender_id || '')}">
+        html += `<div class="world-msg ${isMe ? 'world-msg-me' : ''}" data-sender="${escapeHtml(msg.sender_id || '')}" data-sig="${escapeHtml(msgSig)}">
             <div class="world-msg-avatar">${avatarHtml}</div>
             <div class="world-msg-body">
                 <div class="world-msg-name">${name}</div>
@@ -1237,13 +1262,21 @@ function WriteInWorldDom(data) {
             needFetch.push(msg.sender_id);
         }
     }
-    dom.innerHTML = html;
-    dom.scrollTop = 0;
+
+    if (isEmpty) {
+        dom.innerHTML = html;
+    } else if (html) {
+        // 只追加新消息，保留已有DOM和滚动位置
+        dom.insertAdjacentHTML('beforeend', html);
+    }
+    // 新消息时滚到底部
+    if (html) dom.scrollTop = dom.scrollHeight;
+
     needFetch.forEach(sid => {
         __getWorldAvatar(sid, function(avatar) {
             const els = dom.querySelectorAll(`.world-msg[data-sender="${sid}"] .world-msg-avatar`);
             els.forEach(el => {
-                if (avatar) {
+                if (avatar && !el.querySelector('.world-msg-avatar-img')) {
                     el.innerHTML = `<img src="${escapeHtml(avatar)}" alt="" class="world-msg-avatar-img">`;
                 }
             });
