@@ -14,7 +14,6 @@ const bgList = {
     ]
 };
 
-// 加载图片并失败自动重试
 function loadImage(urls, element) {
     let index = 0;
     function tryLoad() {
@@ -23,6 +22,7 @@ function loadImage(urls, element) {
         img.src = urls[index];
         img.onload = () => {
             element.style.backgroundImage = `url(${urls[index]})`;
+            element.style.opacity = '1';
         };
         img.onerror = () => {
             index++;
@@ -30,6 +30,21 @@ function loadImage(urls, element) {
         };
     }
     tryLoad();
+}
+
+function initBackgrounds() {
+    const bg1 = document.querySelector('.bg-box-for1');
+    const bg2 = document.querySelector('.bg-box-for2');
+    if (bg1) {
+        bg1.style.opacity = '0';
+        bg1.style.transition = 'opacity 0.5s ease';
+        loadImage(bgList.pc, bg1);
+    }
+    if (bg2) {
+        bg2.style.opacity = '0';
+        bg2.style.transition = 'opacity 0.5s ease';
+        loadImage(bgList.mobile, bg2);
+    }
 }
 
 
