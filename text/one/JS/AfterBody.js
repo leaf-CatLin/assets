@@ -1163,10 +1163,39 @@ function Action(){
     }
     const worldDom = document.getElementById('WorldMessageDOM');
     if (worldDom) {
+        worldDom.addEventListener('click', function(e) {
+            const btn = e.target.closest('.world-msg-reply-btn');
+            if (btn) {
+                const msgId = btn.dataset.msgId;
+                const msgEl = worldDom.querySelector(`.world-msg[data-msg-id="${msgId}"]`);
+                if (msgEl) {
+                    const nameEl = msgEl.querySelector('.world-msg-name');
+                    const name = nameEl ? nameEl.textContent.trim() : '匿名';
+                    __setWorldReply(msgId, name);
+                }
+            }
+        });
         const cached = __worldLoadMessages();
         if (cached && cached.length > 0) {
             WriteInWorldDom(cached);
         }
+    }
+    const searchInput = document.getElementById('search_input');
+    const searchBtn = document.getElementById('search_button');
+    if (searchInput && searchBtn) {
+        const doSearch = function() {
+            const kw = searchInput.value.trim();
+            if (kw) {
+                window.location.href = '/search?k=' + encodeURIComponent(kw);
+            }
+        };
+        searchBtn.addEventListener('click', doSearch);
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                doSearch();
+            }
+        });
     }
 }
 
@@ -1534,7 +1563,7 @@ function WriteInWorldDom(data) {
             <div class="world-msg-body">
                 <div class="world-msg-header">
                     <div class="world-msg-name Username">${sanitizeUsernameHtml(name)}${getUserPrefixBadge(msg.sender_id)}</div>
-                    <button class="world-msg-reply-btn" onclick="__setWorldReply(${msg.id || ''}, '${escapeHtml(name)}')" title="引用回复"><i class="fa fa-reply"></i></button>
+                    <button class="world-msg-reply-btn" data-msg-id="${msg.id || ''}" title="引用回复"><i class="fa fa-reply"></i></button>
                 </div>
                 ${replyHtml}
                 <div class="world-msg-bubble">${escapeHtml(msg.content || '')}</div>
@@ -1764,6 +1793,91 @@ function loadMorePosts() {
     loadForumPosts();
 }
 
+let __searchCurrentPage = 1;
+let __searchKeyword = '';
+let __searchLoading = false;
+let __searchHasMore = true;
+
+function initSearchPage() {
+    const list = document.getElementById('search-post-list');
+    if (!list) return;
+
+    const params = new URLSearchParams(window.location.search);
+    __searchKeyword = params.get('k') || '';
+    __searchCurrentPage = 1;
+    __searchHasMore = true;
+
+    const subtitle = document.getElementById('search-subtitle');
+    if (subtitle) {
+        subtitle.textContent = __searchKeyword ? `关键词：${__searchKeyword}` : '请输入搜索关键词';
+    }
+
+    if (!__searchKeyword) {
+        list.innerHTML = '<div class="forum-empty">请输入搜索关键词</div>';
+        return;
+    }
+
+    loadSearchResults();
+}
+
+function loadSearchResults() {
+    const list = document.getElementById('search-post-list');
+    if (!list || __searchLoading || !__searchHasMore) return;
+    __searchLoading = true;
+
+    let url = `/api/search?k=${encodeURIComponent(__searchKeyword)}&page=${__searchCurrentPage}&page_size=20`;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success || !data.posts) {
+                list.innerHTML = '<div class="forum-empty">搜索失败</div>';
+                return;
+            }
+            const posts = data.posts;
+            const isFirstPage = __searchCurrentPage === 1;
+
+            if (posts.length === 0 && isFirstPage) {
+                list.innerHTML = '<div class="forum-empty">没有找到相关帖子</div>';
+                __searchHasMore = false;
+                return;
+            }
+
+            if (posts.length < 20) {
+                __searchHasMore = false;
+            }
+
+            let html = '';
+            posts.forEach(post => {
+                html += renderPostCard(post);
+            });
+
+            if (isFirstPage) {
+                list.innerHTML = html;
+            } else {
+                list.insertAdjacentHTML('beforeend', html);
+            }
+
+            const loadMore = document.getElementById('search-load-more');
+            if (loadMore) {
+                loadMore.style.display = __searchHasMore ? 'flex' : 'none';
+            }
+        })
+        .catch(() => {
+            if (__searchCurrentPage === 1) {
+                list.innerHTML = '<div class="forum-empty">搜索失败</div>';
+            }
+        })
+        .finally(() => {
+            __searchLoading = false;
+        });
+}
+
+function loadMoreSearchResults() {
+    __searchCurrentPage++;
+    loadSearchResults();
+}
+
 function renderPostCard(post) {
     const catColor = CATEGORY_COLORS[post.category] || '#6A8C89';
     const catLabel = CATEGORY_LABELS[post.category] || post.category;
@@ -1885,7 +1999,6 @@ function renderPostDetail(post, comments) {
             commentsHtml += renderComment(c, parentMap);
             const replies = replyMap[c.id];
             if (replies && replies.length > 0) {
-                const replyCount = replies.length;
                 const visibleReplies = replies.slice(0, 2).reverse();
                 const hiddenReplies = replies.slice(2).reverse();
                 let repliesHtml = '<div class="comment-replies">';
@@ -1893,15 +2006,15 @@ function renderPostDetail(post, comments) {
                     repliesHtml += renderComment(r, parentMap, true);
                 });
                 if (hiddenReplies.length > 0) {
-                    repliesHtml += `<div class="comment-replies-hidden" data-parent-id="${c.id}">`;
+                    repliesHtml += `<button class="comment-replies-toggle" data-parent-id="${c.id}" onclick="__toggleCommentReplies('${c.id}')">
+                        <i class="fa fa-chevron-down"></i> 展开${hiddenReplies.length}条回复
+                    </button>`;
+                    repliesHtml += `<div class="comment-replies-hidden" data-parent-id="${c.id}" style="display: none;">`;
                     hiddenReplies.forEach(r => {
                         repliesHtml += renderComment(r, parentMap, true);
                     });
                     repliesHtml += '</div>';
                 }
-                repliesHtml += `<button class="comment-replies-toggle" data-parent-id="${c.id}" onclick="__toggleCommentReplies('${c.id}')">
-                    <i class="fa fa-chevron-down"></i> 展开${hiddenReplies.length > 0 ? hiddenReplies.length : replyCount}条回复
-                </button>`;
                 repliesHtml += '</div>';
                 commentsHtml += repliesHtml;
             }
@@ -2091,6 +2204,27 @@ function deletePost(postId) {
         .catch(() => { alert('网络错误'); });
 }
 
+function deleteComment(commentId) {
+    if (!commentId || !UserId) return;
+    if (!confirm('确定要删除这条评论吗？')) return;
+    fetch(`/api/comments/${commentId}/delete`, {
+        method: 'POST'
+    })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const el = document.querySelector(`.comment-item[data-comment-id="${commentId}"]`);
+                if (el) {
+                    el.style.opacity = '0';
+                    setTimeout(() => el.remove(), 300);
+                }
+            } else {
+                alert(data.message || '删除失败');
+            }
+        })
+        .catch(() => { alert('网络错误'); });
+}
+
 function renderComment(c, parentMap, isReply = false) {
     let timeStr = '';
     if (c.created_at) {
@@ -2112,6 +2246,7 @@ function renderComment(c, parentMap, isReply = false) {
     }
 
     const replyBtn = isReply ? '' : `<button class="comment-reply-btn" data-comment-id="${c.id || ''}" data-user-name="${escapeHtml(c.user_name || '匿名')}"><i class="fa fa-reply"></i> 回复</button>`;
+    const deleteBtn = (typeof UserId !== 'undefined' && UserId && c.user_id === UserId) ? `<button class="comment-delete-btn" onclick="deleteComment('${c.id || ''}')" title="删除"><i class="fa fa-trash-o"></i></button>` : '';
 
     return `
 <div class="comment-item ${isReply ? 'comment-item-reply' : ''}" data-comment-id="${c.id || ''}">
@@ -2130,6 +2265,7 @@ function renderComment(c, parentMap, isReply = false) {
                 <i class="fa fa-thumbs-o-up"></i> ${c.likes || 0}
             </span>
             ${replyBtn}
+            ${deleteBtn}
         </div>
     </div>
 </div>`;
@@ -2169,7 +2305,12 @@ function submitComment() {
                         if (parentItem) {
                             const repliesContainer = parentItem.querySelector('.comment-replies');
                             if (repliesContainer) {
-                                repliesContainer.insertAdjacentHTML('beforeend', renderComment(data.comment, {}, true));
+                                const toggleBtn = repliesContainer.querySelector('.comment-replies-toggle');
+                                if (toggleBtn) {
+                                    toggleBtn.insertAdjacentHTML('beforebegin', renderComment(data.comment, {}, true));
+                                } else {
+                                    repliesContainer.insertAdjacentHTML('beforeend', renderComment(data.comment, {}, true));
+                                }
                             } else {
                                 const replies = document.createElement('div');
                                 replies.className = 'comment-replies';
@@ -2384,6 +2525,7 @@ function initForumPages() {
     initForumPage();
     initPostDetailPage();
     initPostCreatePage();
+    initSearchPage();
 }
 
 loadUserInfo().then(() => {

@@ -3351,6 +3351,21 @@ input {
     color: var(--color-primary);
 }
 
+.comment-delete-btn {
+    background: transparent;
+    border: none;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    padding: 2px 8px;
+    font-size: 11px;
+    margin-left: 4px;
+    transition: color 0.2s ease;
+}
+
+.comment-delete-btn:hover {
+    color: #ef4444;
+}
+
 .comment-reply-indicator {
     display: flex;
     align-items: center;
