@@ -3381,7 +3381,19 @@ function initLive2DWithPIXI(data) {
                         const rect = canvas.getBoundingClientRect();
                         const x = (e.clientX - rect.left) / rect.width * width;
                         const y = (e.clientY - rect.top) / rect.height * height;
-                        __live2dModel.touch(x, y);
+                        if (typeof __live2dModel.focus === 'function') {
+                            __live2dModel.focus(x, y);
+                        }
+                    });
+
+                    canvas.addEventListener('mousedown', (e) => {
+                        if (!__live2dModel) return;
+                        const rect = canvas.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / rect.width * width;
+                        const y = (e.clientY - rect.top) / rect.height * height;
+                        if (typeof __live2dModel.tap === 'function') {
+                            __live2dModel.tap(x, y);
+                        }
                     });
 
                     updateLive2DProgress('准备完成...', 100);
