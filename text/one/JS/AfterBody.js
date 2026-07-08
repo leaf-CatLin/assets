@@ -2573,28 +2573,29 @@ function startLive2DLoading() {
 function loadLive2DScripts() {
     const scripts = [
         { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
-        { name: 'PIXI.js', src: 'https://assets.crazying-dev.top/text/one/Live2D/pixi.min.js' },
         { name: 'Live2D Core', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2dcubismcore.min.js' },
-        { name: 'Live2D Display', src: 'https://assets.crazying-dev.top/text/one/Live2D/pixi-live2d-display.min.js' }
+        { name: 'Live2D Cubism 2', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2d.min.js' },
+        { name: 'PIXI.js', src: 'https://assets.crazying-dev.top/text/one/Live2D/pixi.min.js' }
     ];
 
     let loaded = 0;
-    const total = scripts.length;
+    const total = scripts.length + 1;
     let hasError = false;
 
-    scripts.forEach(scriptInfo => {
-        const script = document.createElement('script');
-        script.src = scriptInfo.src;
-        script.onload = () => {
-            if (hasError) return;
-            loaded++;
-            const progress = Math.round(10 + (loaded / total) * 25);
-            updateLive2DProgress(`加载${scriptInfo.name}...`, progress);
-            if (loaded === total) {
+    function loadNext() {
+        if (loaded >= scripts.length) {
+            if (typeof PIXI !== 'undefined') {
+                window.PIXI = PIXI;
+            }
+            const displayScript = document.createElement('script');
+            displayScript.src = 'https://assets.crazying-dev.top/text/one/Live2D/pixi-live2d-display.min.js';
+            displayScript.onload = () => {
+                loaded++;
+                updateLive2DProgress('加载Live2D Display...', Math.round(10 + (loaded / total) * 25));
                 setTimeout(() => {
                     const hasPIXI = typeof PIXI !== 'undefined';
                     const hasCore = typeof Live2DCubismCore !== 'undefined';
-                    const hasLive2DModel = typeof PIXI !== 'undefined' && PIXI.live2d && typeof PIXI.live2d.Live2DModel !== 'undefined';
+                    const hasLive2DModel = hasPIXI && PIXI.live2d && typeof PIXI.live2d.Live2DModel !== 'undefined';
 
                     console.log('PIXI:', hasPIXI, 'Core:', hasCore, 'Live2DModel:', hasLive2DModel);
 
@@ -2606,7 +2607,28 @@ function loadLive2DScripts() {
                         setTimeout(() => showLive2DError(), 1000);
                     }
                 }, 300);
-            }
+            };
+            displayScript.onerror = () => {
+                if (hasError) return;
+                hasError = true;
+                console.error('Failed to load Live2D Display');
+                updateLive2DProgress('Live2D Display加载失败', 0);
+                setTimeout(() => showLive2DError(), 1000);
+            };
+            displayScript.timeout = 15000;
+            document.head.appendChild(displayScript);
+            return;
+        }
+
+        const scriptInfo = scripts[loaded];
+        const script = document.createElement('script');
+        script.src = scriptInfo.src;
+        script.onload = () => {
+            if (hasError) return;
+            loaded++;
+            const progress = Math.round(10 + (loaded / total) * 25);
+            updateLive2DProgress(`加载${scriptInfo.name}...`, progress);
+            loadNext();
         };
         script.onerror = () => {
             if (hasError) return;
@@ -2617,7 +2639,9 @@ function loadLive2DScripts() {
         };
         script.timeout = 15000;
         document.head.appendChild(script);
-    });
+    }
+
+    loadNext();
 }
 
 function loadScriptSet(setIndex, scriptSets) {
