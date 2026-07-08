@@ -2074,7 +2074,7 @@ function renderPostDetail(post, comments) {
         </div>
 
         <div class="post-body-html">
-            ${sanitizeHtml(post.content || '')}
+            ${post.content || ''}
         </div>
 
         <div class="post-actions">
