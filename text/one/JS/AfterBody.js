@@ -3252,19 +3252,15 @@ function extractDecryptedResourcesInternal(data) {
 
     updateLive2DProgress('处理解密资源...', 76);
 
-    const blobUrls = {};
+    const dataUrls = {};
     const nameMapping = {};
-
-    let count = 0;
-    const total = Object.keys(renamedFiles).length;
 
     Object.keys(renamedFiles).forEach(realName => {
         const { data: fileData, type, encName } = renamedFiles[realName];
-        const blob = new Blob([fileData], { type: type.mime });
-        const url = URL.createObjectURL(blob);
-        blobUrls[realName] = url;
+        const base64 = arrayBufferToBase64(fileData);
+        const dataUrl = `data:${type.mime};base64,${base64}`;
+        dataUrls[realName] = dataUrl;
         nameMapping[encName] = realName;
-        count++;
     });
 
     const newSettings = JSON.parse(JSON.stringify(settings));
@@ -3291,35 +3287,43 @@ function extractDecryptedResourcesInternal(data) {
 
     const replacedSettings = replaceEncryptedNames(newSettings);
 
-    function replaceBlobUrls(obj) {
+    function replaceDataUrls(obj) {
         if (typeof obj === 'string') {
-            if (blobUrls[obj]) {
-                return blobUrls[obj];
+            if (dataUrls[obj]) {
+                return dataUrls[obj];
             }
             return obj;
         }
         if (Array.isArray(obj)) {
-            return obj.map(replaceBlobUrls);
+            return obj.map(replaceDataUrls);
         }
         if (obj && typeof obj === 'object') {
             const result = {};
             Object.keys(obj).forEach(key => {
-                result[key] = replaceBlobUrls(obj[key]);
+                result[key] = replaceDataUrls(obj[key]);
             });
             return result;
         }
         return obj;
     }
 
-    const finalSettings = replaceBlobUrls(replacedSettings);
+    const finalSettings = replaceDataUrls(replacedSettings);
 
     const modelJsonStr = JSON.stringify(finalSettings);
-    const modelBlob = new Blob([modelJsonStr], { type: 'application/json' });
-    const modelUrl = URL.createObjectURL(modelBlob);
+    const modelDataUrl = `data:application/json;base64,${btoa(unescape(encodeURIComponent(modelJsonStr)))}`;
 
     updateLive2DProgress('资源处理完成...', 79);
 
-    return { modelUrl, settings: finalSettings, blobUrls };
+    return { modelUrl: modelDataUrl, settings: finalSettings, dataUrls };
+}
+
+function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
 }
 
 function initLive2DWithPIXI(data) {
