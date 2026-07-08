@@ -765,6 +765,52 @@ svg,img {
     height: inherit;
 }
 
+img.avatar-img,
+.user-avatar img,
+.post-card-avatar img,
+.post-author-avatar img,
+.comment-avatar img,
+.world-msg-avatar-img,
+.user-profile-avatar img {
+    all: unset !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+    display: block !important;
+}
+
+.user-avatar,
+.post-card-avatar,
+.post-author-avatar,
+.comment-avatar,
+.world-msg-avatar {
+    all: unset !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    background: var(--color-bg-avatar) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.user-profile-avatar {
+    all: unset !important;
+    width: 120px !important;
+    height: 120px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    background: var(--color-bg-avatar) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+}
+
 svg,img *{
     all:inherit;
 }

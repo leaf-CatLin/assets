@@ -1034,6 +1034,9 @@ function escapeHtml(text) {
 function sanitizeHtml(html) {
     if (!html) return '';
     let clean = html;
+    const temp = document.createElement('textarea');
+    temp.innerHTML = clean;
+    clean = temp.value;
     clean = clean.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
     clean = clean.replace(/<script\b[^>]*>/gi, '');
     clean = clean.replace(/<\/script>/gi, '');
