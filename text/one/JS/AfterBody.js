@@ -1,4 +1,4 @@
-﻿const footer = document.getElementById('footer')
+const footer = document.getElementById('footer')
 const body = document.getElementById('body')
 const WindowsCardWithCenterSreen = document.getElementById('WindowsCardWithCenterSreen')
 const WindowsCardWithCenterSreenText = document.getElementById('WindowsCardWithCenterSreenText')
@@ -1031,6 +1031,22 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+function sanitizeHtml(html) {
+    if (!html) return '';
+    let clean = html;
+    clean = clean.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+    clean = clean.replace(/<script\b[^>]*>/gi, '');
+    clean = clean.replace(/<\/script>/gi, '');
+    clean = clean.replace(/<(script|style|iframe|embed|object|applet|base|form|input|textarea|select|option|button)\b[^>]*>/gi, '');
+    clean = clean.replace(/<\/(script|style|iframe|embed|object|applet|base|form|input|textarea|select|option|button)>/gi, '');
+    clean = clean.replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '');
+    clean = clean.replace(/\bon\w+\s*=\s*[^>\s]+/gi, '');
+    clean = clean.replace(/javascript\s*:/gi, '');
+    clean = clean.replace(/<link\b[^>]*>/gi, '');
+    clean = clean.replace(/<meta\b[^>]*>/gi, '');
+    return clean;
+}
+
 function addCopyButtons() {
     const mdEl = document.getElementById('Markdown');
     if (!mdEl) return;
@@ -2055,7 +2071,7 @@ function renderPostDetail(post, comments) {
         </div>
 
         <div class="post-body-html">
-            ${post.content || ''}
+            ${sanitizeHtml(post.content || '')}
         </div>
 
         <div class="post-actions">
