@@ -2697,12 +2697,106 @@ function loadScriptSet(setIndex, scriptSets) {
 }
 
 function md5Hash(str) {
-    return crypto.subtle.digest('MD5', new TextEncoder().encode(str))
-        .then(buffer => {
-            return Array.from(new Uint8Array(buffer))
-                .map(b => b.toString(16).padStart(2, '0'))
-                .join('');
-        });
+    const md5 = (string) => {
+        let hc = '0123456789abcdef';
+        const rh = n => {
+            let j, s = '';
+            for(j = 0; j <= 3; j++)
+                s += hc.charAt((n >> (j * 8 + 4)) & 0x0F) + hc.charAt((n >> (j * 8)) & 0x0F);
+            return s;
+        };
+        const ad = (a, b) => {
+            let c = (a & 0xFFFF) + (b & 0xFFFF);
+            return (a >> 16) + (b >> 16) + (c >> 16) << 16 | c & 0xFFFF;
+        };
+        const rl = (a, b) => (a << b) | (a >>> (32 - b));
+        const cm = (q, a, b, x, s, t) => ad(rl(ad(a, ad(b, ad(x, t))), s), q);
+        let i, l,
+            k = [],
+            w = [],
+            a = 1732584193,
+            b = -271733879,
+            c = -1732584194,
+            d = 271733878;
+        for(i = 0; i <= ((l = string.length) - 1); i++)
+            k[i >> 2] |= string.charCodeAt(i) << ((i % 4) << 3);
+        k[l >> 2] |= 0x80 << ((l % 4) << 3);
+        k[(((l + 64) >>> 9) << 4) + 14] = l << 3;
+        for(i = 0; i < k.length; i += 16) {
+            w = k.slice(i, i + 16);
+            let aa = a, bb = b, cc = c, dd = d;
+            a = cm(b, a, d, w[0], 7, -680876936);
+            d = cm(a, d, c, w[1], 12, -389564586);
+            c = cm(d, c, b, w[2], 17, 606105819);
+            b = cm(c, b, a, w[3], 22, -1044525330);
+            a = cm(b, a, d, w[4], 7, -176418897);
+            d = cm(a, d, c, w[5], 12, 1200080426);
+            c = cm(d, c, b, w[6], 17, -1473231341);
+            b = cm(c, b, a, w[7], 22, -45705983);
+            a = cm(b, a, d, w[8], 7, 1770035416);
+            d = cm(a, d, c, w[9], 12, -1958414417);
+            c = cm(d, c, b, w[10], 17, -42063);
+            b = cm(c, b, a, w[11], 22, -1990404162);
+            a = cm(b, a, d, w[12], 7, 1804603682);
+            d = cm(a, d, c, w[13], 12, -40341101);
+            c = cm(d, c, b, w[14], 17, -1502002290);
+            b = cm(c, b, a, w[15], 22, 1236535329);
+            a = cm(c, a, d, w[1], 5, -165796510);
+            d = cm(a, d, c, w[6], 9, -1069501632);
+            c = cm(d, c, b, w[11], 14, 643717713);
+            b = cm(c, b, a, w[0], 20, -373897302);
+            a = cm(c, a, d, w[5], 5, -701558691);
+            d = cm(a, d, c, w[10], 9, 38016083);
+            c = cm(d, c, b, w[15], 14, -660478335);
+            b = cm(c, b, a, w[4], 20, -405537848);
+            a = cm(c, a, d, w[9], 5, 568446438);
+            d = cm(a, d, c, w[14], 9, -1019803690);
+            c = cm(d, c, b, w[3], 14, -187363961);
+            b = cm(c, b, a, w[8], 20, 1163531501);
+            a = cm(c, a, d, w[13], 5, -1444681467);
+            d = cm(a, d, c, w[2], 9, -51403784);
+            c = cm(d, c, b, w[7], 14, 1735328473);
+            b = cm(c, b, a, w[12], 20, -1926607734);
+            a = cm(d, a, d, w[5], 4, -378558);
+            d = cm(a, d, c, w[8], 11, -2022574463);
+            c = cm(d, c, b, w[11], 16, 1839030562);
+            b = cm(c, b, a, w[14], 23, -35309556);
+            a = cm(d, a, d, w[1], 4, -1530992060);
+            d = cm(a, d, c, w[4], 11, 1272893353);
+            c = cm(d, c, b, w[7], 16, -155497632);
+            b = cm(c, b, a, w[10], 23, -1094730640);
+            a = cm(d, a, d, w[13], 4, 681279174);
+            d = cm(a, d, c, w[0], 11, -358537222);
+            c = cm(d, c, b, w[3], 16, -722521979);
+            b = cm(c, b, a, w[6], 23, 76029189);
+            a = cm(d, a, d, w[9], 4, -640364487);
+            d = cm(a, d, c, w[12], 11, -421815835);
+            c = cm(d, c, b, w[15], 16, 530742520);
+            b = cm(c, b, a, w[2], 23, -995338651);
+            a = cm(b, a, d, w[0], 6, -198630844);
+            d = cm(a, d, c, w[7], 10, 1126891415);
+            c = cm(d, c, b, w[14], 15, -1416354905);
+            b = cm(c, b, a, w[5], 21, -57434055);
+            a = cm(b, a, d, w[12], 6, 1700485571);
+            d = cm(a, d, c, w[3], 10, -1894986606);
+            c = cm(d, c, b, w[10], 15, -1051523);
+            b = cm(c, b, a, w[1], 21, -2054922799);
+            a = cm(b, a, d, w[8], 6, 1873313359);
+            d = cm(a, d, c, w[15], 10, -30611744);
+            c = cm(d, c, b, w[6], 15, -1560198380);
+            b = cm(c, b, a, w[13], 21, 1309151649);
+            a = cm(b, a, d, w[4], 6, -145523070);
+            d = cm(a, d, c, w[11], 10, -1120210379);
+            c = cm(d, c, b, w[2], 15, 718787259);
+            b = cm(c, b, a, w[9], 21, -343485551);
+            a = ad(a, aa);
+            b = ad(b, bb);
+            c = ad(c, cc);
+            d = ad(d, dd);
+        }
+        return rh(a) + rh(b) + rh(c) + rh(d);
+    };
+    return Promise.resolve(md5(str));
 }
 
 function lpkGenKey(str) {
