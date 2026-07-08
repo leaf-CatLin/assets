@@ -2612,6 +2612,71 @@ function loadLive2DScripts() {
     });
 }
 
+function md5Hash(str) {
+    return crypto.subtle.digest('MD5', new TextEncoder().encode(str))
+        .then(buffer => {
+            return Array.from(new Uint8Array(buffer))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        });
+}
+
+function lpkGenKey(str) {
+    let ret = 0;
+    for (let i = 0; i < str.length; i++) {
+        ret = (ret * 31 + str.charCodeAt(i)) & 0xffffffff;
+    }
+    if (ret & 0x80000000) {
+        ret = ret | 0xffffffff00000000;
+    }
+    return ret;
+}
+
+function lpkDecrypt(key, data) {
+    const ret = new Uint8Array(data.length);
+    const slices = Math.ceil(data.length / 1024);
+
+    for (let s = 0; s < slices; s++) {
+        const start = s * 1024;
+        const end = Math.min(start + 1024, data.length);
+        let tmpKey = key >>> 0;
+
+        for (let i = start; i < end; i++) {
+            tmpKey = (2531011 + 214013 * tmpKey) >>> 16;
+            tmpKey = tmpKey & 0xffff;
+            ret[i] = (tmpKey & 0xff) ^ data[i];
+        }
+    }
+
+    return ret;
+}
+
+function isEncryptedFilename(s) {
+    return /^[0-9a-f]{32}\.bin3?$/.test(s);
+}
+
+function guessFileType(data) {
+    const header = new Uint8Array(data.slice(0, 4));
+    if (header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47) {
+        return { ext: 'png', mime: 'image/png' };
+    }
+    if (header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+        return { ext: 'jpg', mime: 'image/jpeg' };
+    }
+    if (header[0] === 0x4d && header[1] === 0x4f && header[2] === 0x43 && header[3] === 0x33) {
+        return { ext: 'moc3', mime: 'application/octet-stream' };
+    }
+    if (header[0] === 0x6d && header[1] === 0x6f && header[2] === 0x63) {
+        return { ext: 'moc', mime: 'application/octet-stream' };
+    }
+    try {
+        const str = new TextDecoder('utf-8').decode(data.slice(0, 100));
+        JSON.parse(str);
+        return { ext: 'json', mime: 'application/json' };
+    } catch (e) {}
+    return { ext: 'bin', mime: 'application/octet-stream' };
+}
+
 function loadLPKModel(url) {
     fetch(url)
         .then(response => {
@@ -2638,8 +2703,8 @@ function loadLPKModel(url) {
                     received += value.length;
                     chunks.push(value);
                     if (total) {
-                        const percent = Math.round(35 + (received / total) * 30);
-                        updateLive2DProgress('下载模型文件...', Math.min(percent, 60));
+                        const percent = Math.round(35 + (received / total) * 25);
+                        updateLive2DProgress('下载模型文件...', Math.min(percent, 55));
                     }
 
                     reader.read().then(processChunk);
@@ -2647,12 +2712,16 @@ function loadLPKModel(url) {
             });
         })
         .then(buffer => {
-            updateLive2DProgress('解析模型文件...', 65);
+            updateLive2DProgress('解压中...', 58);
             return JSZip.loadAsync(buffer);
         })
         .then(zip => {
-            updateLive2DProgress('提取模型资源...', 70);
-            return extractLPKResources(zip);
+            updateLive2DProgress('解密模型文件...', 60);
+            return decryptLPK(zip);
+        })
+        .then(data => {
+            updateLive2DProgress('提取模型资源...', 75);
+            return extractDecryptedResources(data);
         })
         .then(resources => {
             updateLive2DProgress('初始化渲染引擎...', 80);
@@ -2664,7 +2733,53 @@ function loadLPKModel(url) {
         });
 }
 
-function extractLPKResources(zip) {
+function decryptLPK(zip) {
+    return md5Hash('config.mlve').then(configHash => {
+        const zipFiles = Object.keys(zip.files);
+        let configFilename = null;
+
+        const hashedConfig = configHash + '.bin3';
+        const hashedConfigNoExt = configHash;
+
+        if (zipFiles.includes(hashedConfig)) {
+            configFilename = hashedConfig;
+        } else if (zipFiles.includes(hashedConfigNoExt)) {
+            configFilename = hashedConfigNoExt;
+        } else if (zipFiles.includes('config.mlve')) {
+            configFilename = 'config.mlve';
+        }
+
+        if (!configFilename) {
+            throw new Error('config.mlve not found in LPK');
+        }
+
+        return zip.file(configFilename).async('uint8array').then(configData => {
+            let configJson;
+            let mlveConfig;
+
+            try {
+                configJson = new TextDecoder('utf-8').decode(configData);
+                mlveConfig = JSON.parse(configJson);
+            } catch (e) {
+                throw new Error('Failed to parse config.mlve');
+            }
+
+            const lpkType = mlveConfig.type || 'STD2_0';
+            const lpkId = mlveConfig.id || '';
+            const encrypt = mlveConfig.encrypt !== 'false';
+
+            console.log('LPK type:', lpkType, 'id:', lpkId, 'encrypt:', encrypt);
+
+            if (!encrypt) {
+                return extractPlainLPK(zip, mlveConfig);
+            }
+
+            return decryptEncryptedLPK(zip, mlveConfig, lpkType, lpkId);
+        });
+    });
+}
+
+function extractPlainLPK(zip, mlveConfig) {
     const files = Object.keys(zip.files);
     const modelFile = files.find(f => f.endsWith('.model3.json'));
 
@@ -2672,111 +2787,346 @@ function extractLPKResources(zip) {
         throw new Error('Model JSON file not found in LPK');
     }
 
-    updateLive2DProgress('读取模型配置...', 72);
     const modelPath = modelFile.substring(0, modelFile.lastIndexOf('/') + 1);
 
     return zip.file(modelFile).async('text').then(jsonStr => {
         const settings = JSON.parse(jsonStr);
-        const blobUrls = {};
-        const allFiles = new Set();
+        return Promise.resolve({ zip, settings, modelPath, decryptedFiles: null });
+    });
+}
 
-        const addFile = (path) => {
-            if (path && typeof path === 'string') {
-                allFiles.add(modelPath + path);
+function decryptEncryptedLPK(zip, mlveConfig, lpkType, lpkId) {
+    const charaList = mlveConfig.list || [];
+    if (charaList.length === 0) {
+        throw new Error('No character found in LPK config');
+    }
+
+    const chara = charaList[0];
+    const costumes = chara.costume || [];
+    if (costumes.length === 0) {
+        throw new Error('No costume found in LPK config');
+    }
+
+    const costume = costumes[0];
+    const modelJsonPath = costume.path;
+
+    if (!modelJsonPath) {
+        throw new Error('No model path found in costume');
+    }
+
+    const decryptedFiles = {};
+
+    function decryptFile(filename) {
+        if (decryptedFiles[filename]) {
+            return Promise.resolve(decryptedFiles[filename]);
+        }
+
+        const zipFiles = Object.keys(zip.files);
+        let actualFilename = filename;
+
+        if (!zipFiles.includes(filename)) {
+            return md5Hash(filename).then(hash => {
+                const hashedName = hash + '.bin3';
+                if (zipFiles.includes(hashedName)) {
+                    actualFilename = hashedName;
+                } else if (zipFiles.includes(hash)) {
+                    actualFilename = hash;
+                } else {
+                    return null;
+                }
+                return doDecrypt(filename, actualFilename);
+            });
+        }
+
+        return doDecrypt(filename, actualFilename);
+    }
+
+    function doDecrypt(originalName, zipName) {
+        return zip.file(zipName).async('uint8array').then(data => {
+            let key;
+            if (lpkType === 'STM_1_0') {
+                key = lpkGenKey(lpkId + (mlveConfig.fileId || '') + originalName + (mlveConfig.metaData || ''));
+            } else {
+                key = lpkGenKey(lpkId + originalName);
             }
-        };
 
-        const addFiles = (arr) => {
-            if (Array.isArray(arr)) {
-                arr.forEach(f => addFile(f));
+            const decrypted = lpkDecrypt(key, data);
+            decryptedFiles[originalName] = decrypted;
+            return decrypted;
+        });
+    }
+
+    function collectFilesFromJson(obj, fileSet) {
+        if (typeof obj === 'string') {
+            if (isEncryptedFilename(obj)) {
+                fileSet.add(obj);
             }
-        };
+        } else if (Array.isArray(obj)) {
+            obj.forEach(item => collectFilesFromJson(item, fileSet));
+        } else if (obj && typeof obj === 'object') {
+            Object.values(obj).forEach(val => collectFilesFromJson(val, fileSet));
+        }
+    }
 
-        const refs = settings.FileReferences || {};
-        addFile(refs.Moc);
-        addFile(refs.Physics);
-        addFile(refs.Pose);
-        addFile(refs.DisplayInfo);
-        addFiles(refs.Textures);
-        addFiles(refs.Motions ? Object.values(refs.Motions).flat() : []);
-        addFiles(refs.Expressions || []);
+    function findModelPath(settings) {
+        const refs = settings.FileReferences || settings.fileReferences || {};
+        const mocFile = refs.Moc || refs.moc || '';
+        if (mocFile) {
+            const parts = mocFile.split('/');
+            if (parts.length > 1) {
+                return parts.slice(0, -1).join('/') + '/';
+            }
+        }
+        return '';
+    }
 
-        const fileList = Array.from(allFiles);
+    return decryptFile(modelJsonPath).then(modelData => {
+        let settings;
+        try {
+            const jsonStr = new TextDecoder('utf-8').decode(modelData);
+            settings = JSON.parse(jsonStr);
+        } catch (e) {
+            throw new Error('Failed to parse decrypted model JSON');
+        }
+
+        updateLive2DProgress('解密模型资源...', 65);
+
+        const fileSet = new Set();
+        collectFilesFromJson(settings, fileSet);
+
+        const fileList = Array.from(fileSet);
         const totalFiles = fileList.length;
-        let loaded = 0;
+        let decryptCount = 0;
 
-        const loadFile = (filePath) => {
-            const file = zip.file(filePath);
-            if (!file) return Promise.resolve();
+        const decryptNext = () => {
+            if (decryptCount >= totalFiles) {
+                const modelPath = findModelPath(settings);
 
-            const relativePath = filePath.substring(modelPath.length);
-            const ext = relativePath.split('.').pop().toLowerCase();
+                const renamedFiles = {};
+                let renameIdx = 0;
+                Object.keys(decryptedFiles).forEach(encName => {
+                    const data = decryptedFiles[encName];
+                    const fileType = guessFileType(data);
 
-            let mimeType = 'application/octet-stream';
-            if (ext === 'png') mimeType = 'image/png';
-            else if (ext === 'json') mimeType = 'application/json';
-            else if (ext === 'moc3') mimeType = 'application/octet-stream';
-            else if (ext === 'motion3.json') mimeType = 'application/json';
+                    let realName = encName;
+                    if (isEncryptedFilename(encName)) {
+                        realName = 'file_' + renameIdx + '.' + fileType.ext;
+                        renameIdx++;
+                    }
+                    renamedFiles[realName] = { data, type: fileType, encName };
+                });
 
-            return file.async('blob').then(blob => {
-                blobUrls[relativePath] = URL.createObjectURL(blob);
-                loaded++;
-                const percent = Math.round(72 + (loaded / totalFiles) * 8);
-                updateLive2DProgress('提取模型资源...', Math.min(percent, 80));
+                return { settings, decryptedFiles, renamedFiles, modelPath };
+            }
+
+            const fileName = fileList[decryptCount];
+            return decryptFile(fileName).then(() => {
+                decryptCount++;
+                const percent = Math.round(65 + (decryptCount / totalFiles) * 10);
+                updateLive2DProgress('解密模型资源...', Math.min(percent, 75));
+                return decryptNext();
             });
         };
 
-        return Promise.all(fileList.map(loadFile)).then(() => {
-            const newSettings = JSON.parse(JSON.stringify(settings));
-
-            const replacePath = (obj, key) => {
-                if (obj[key] && typeof obj[key] === 'string') {
-                    if (blobUrls[obj[key]]) {
-                        obj[key] = blobUrls[obj[key]];
-                    }
-                }
-            };
-
-            const replacePaths = (obj, key) => {
-                if (obj[key] && Array.isArray(obj[key])) {
-                    obj[key] = obj[key].map(p => blobUrls[p] || p);
-                }
-            };
-
-            const newRefs = newSettings.FileReferences || {};
-            replacePath(newRefs, 'Moc');
-            replacePath(newRefs, 'Physics');
-            replacePath(newRefs, 'Pose');
-            replacePath(newRefs, 'DisplayInfo');
-            replacePaths(newRefs, 'Textures');
-
-            if (newRefs.Motions) {
-                Object.keys(newRefs.Motions).forEach(group => {
-                    newRefs.Motions[group] = newRefs.Motions[group].map(m => {
-                        if (m.File && blobUrls[m.File]) {
-                            return { ...m, File: blobUrls[m.File] };
-                        }
-                        return m;
-                    });
-                });
-            }
-
-            if (newRefs.Expressions) {
-                newRefs.Expressions = newRefs.Expressions.map(e => {
-                    if (e.File && blobUrls[e.File]) {
-                        return { ...e, File: blobUrls[e.File] };
-                    }
-                    return e;
-                });
-            }
-
-            const modelJsonStr = JSON.stringify(newSettings);
-            const modelBlob = new Blob([modelJsonStr], { type: 'application/json' });
-            const modelUrl = URL.createObjectURL(modelBlob);
-
-            return { modelUrl, settings: newSettings, blobUrls };
-        });
+        return decryptNext();
     });
+}
+
+function extractDecryptedResources(data) {
+    if (data.zip && !data.decryptedFiles) {
+        return extractPlainResources(data);
+    }
+
+    return extractDecryptedResourcesInternal(data);
+}
+
+function extractPlainResources(data) {
+    const { zip, settings, modelPath } = data;
+
+    updateLive2DProgress('读取模型配置...', 76);
+
+    const blobUrls = {};
+    const allFiles = new Set();
+
+    const addFile = (path) => {
+        if (path && typeof path === 'string') {
+            allFiles.add(modelPath + path);
+        }
+    };
+
+    const addFiles = (arr) => {
+        if (Array.isArray(arr)) {
+            arr.forEach(f => addFile(f));
+        }
+    };
+
+    const refs = settings.FileReferences || settings.fileReferences || {};
+    addFile(refs.Moc || refs.moc);
+    addFile(refs.Physics || refs.physics);
+    addFile(refs.Pose || refs.pose);
+    addFile(refs.DisplayInfo || refs.displayInfo);
+    addFiles(refs.Textures || refs.textures);
+
+    const motions = refs.Motions || refs.motions || {};
+    Object.values(motions).forEach(motionList => {
+        if (Array.isArray(motionList)) {
+            motionList.forEach(m => {
+                if (m.File || m.file) addFile(m.File || m.file);
+            });
+        }
+    });
+
+    const expressions = refs.Expressions || refs.expressions || [];
+    expressions.forEach(e => {
+        if (e.File || e.file) addFile(e.File || e.file);
+    });
+
+    const fileList = Array.from(allFiles);
+    const totalFiles = fileList.length;
+    let loaded = 0;
+
+    const loadFile = (filePath) => {
+        const file = zip.file(filePath);
+        if (!file) return Promise.resolve();
+
+        const relativePath = filePath.substring(modelPath.length);
+
+        return file.async('blob').then(blob => {
+            blobUrls[relativePath] = URL.createObjectURL(blob);
+            loaded++;
+            const percent = Math.round(76 + (loaded / totalFiles) * 4);
+            updateLive2DProgress('提取模型资源...', Math.min(percent, 80));
+        });
+    };
+
+    return Promise.all(fileList.map(loadFile)).then(() => {
+        const newSettings = JSON.parse(JSON.stringify(settings));
+
+        const replacePath = (obj, key) => {
+            if (obj[key] && typeof obj[key] === 'string') {
+                if (blobUrls[obj[key]]) {
+                    obj[key] = blobUrls[obj[key]];
+                }
+            }
+        };
+
+        const replacePaths = (obj, key) => {
+            if (obj[key] && Array.isArray(obj[key])) {
+                obj[key] = obj[key].map(p => blobUrls[p] || p);
+            }
+        };
+
+        const newRefs = newSettings.FileReferences || newSettings.fileReferences || {};
+        replacePath(newRefs, 'Moc');
+        replacePath(newRefs, 'moc');
+        replacePath(newRefs, 'Physics');
+        replacePath(newRefs, 'physics');
+        replacePath(newRefs, 'Pose');
+        replacePath(newRefs, 'pose');
+        replacePaths(newRefs, 'Textures');
+        replacePaths(newRefs, 'textures');
+
+        if (newRefs.Motions) {
+            Object.keys(newRefs.Motions).forEach(group => {
+                newRefs.Motions[group] = newRefs.Motions[group].map(m => {
+                    if (m.File && blobUrls[m.File]) {
+                        return { ...m, File: blobUrls[m.File] };
+                    }
+                    return m;
+                });
+            });
+        }
+
+        if (newRefs.Expressions) {
+            newRefs.Expressions = newRefs.Expressions.map(e => {
+                if (e.File && blobUrls[e.File]) {
+                    return { ...e, File: blobUrls[e.File] };
+                }
+                return e;
+            });
+        }
+
+        const modelJsonStr = JSON.stringify(newSettings);
+        const modelBlob = new Blob([modelJsonStr], { type: 'application/json' });
+        const modelUrl = URL.createObjectURL(modelBlob);
+
+        return { modelUrl, settings: newSettings, blobUrls };
+    });
+}
+
+function extractDecryptedResourcesInternal(data) {
+    const { settings, decryptedFiles, renamedFiles } = data;
+
+    updateLive2DProgress('处理解密资源...', 76);
+
+    const blobUrls = {};
+    const nameMapping = {};
+
+    let count = 0;
+    const total = Object.keys(renamedFiles).length;
+
+    Object.keys(renamedFiles).forEach(realName => {
+        const { data: fileData, type, encName } = renamedFiles[realName];
+        const blob = new Blob([fileData], { type: type.mime });
+        const url = URL.createObjectURL(blob);
+        blobUrls[realName] = url;
+        nameMapping[encName] = realName;
+        count++;
+    });
+
+    const newSettings = JSON.parse(JSON.stringify(settings));
+
+    function replaceEncryptedNames(obj) {
+        if (typeof obj === 'string') {
+            if (nameMapping[obj]) {
+                return nameMapping[obj];
+            }
+            return obj;
+        }
+        if (Array.isArray(obj)) {
+            return obj.map(replaceEncryptedNames);
+        }
+        if (obj && typeof obj === 'object') {
+            const result = {};
+            Object.keys(obj).forEach(key => {
+                result[key] = replaceEncryptedNames(obj[key]);
+            });
+            return result;
+        }
+        return obj;
+    }
+
+    const replacedSettings = replaceEncryptedNames(newSettings);
+
+    function replaceBlobUrls(obj) {
+        if (typeof obj === 'string') {
+            if (blobUrls[obj]) {
+                return blobUrls[obj];
+            }
+            return obj;
+        }
+        if (Array.isArray(obj)) {
+            return obj.map(replaceBlobUrls);
+        }
+        if (obj && typeof obj === 'object') {
+            const result = {};
+            Object.keys(obj).forEach(key => {
+                result[key] = replaceBlobUrls(obj[key]);
+            });
+            return result;
+        }
+        return obj;
+    }
+
+    const finalSettings = replaceBlobUrls(replacedSettings);
+
+    const modelJsonStr = JSON.stringify(finalSettings);
+    const modelBlob = new Blob([modelJsonStr], { type: 'application/json' });
+    const modelUrl = URL.createObjectURL(modelBlob);
+
+    updateLive2DProgress('资源处理完成...', 79);
+
+    return { modelUrl, settings: finalSettings, blobUrls };
 }
 
 function initLive2DWithPIXI(data) {
