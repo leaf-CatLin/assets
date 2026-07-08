@@ -31,7 +31,6 @@ window.addEventListener('resize', checkScreenWidth);
 
 function initCards() {
     const CardList = document.querySelectorAll('.card');
-
     CardList.forEach(el => {
         el.style.transition = "all 0.4s ease";
         el.style.maxHeight = "0px";
@@ -124,11 +123,6 @@ function initCards() {
     EverFatherCardTransitionSetAPI();
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    initCards();
-});
-window.initCards = initCards;
-
 document.getElementById('year').textContent = new Date().getFullYear();
 
 window.WorkList = [];
@@ -154,7 +148,8 @@ function updateSiteRunningTime() {
     const diff = now - startDate;
 
     if (diff < 0) {
-        document.getElementById('siteRunningTime').textContent = '尚未开始';
+        const el = document.getElementById('siteRunningTime');
+        if (el) el.textContent = '尚未开始';
         return;
     }
 
@@ -173,18 +168,16 @@ function updateSiteRunningTime() {
 
     const timeStr = `${years}年${months}月${days}日 ${hours}时${minutes}分${seconds}秒`;
     const el = document.getElementById('siteRunningTime');
-    if (el) {
-        el.textContent = timeStr;
-    }
+    if (el) el.textContent = timeStr;
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    if (window.initBackgrounds) {
-        window.initBackgrounds();
-    }
-    
+function initApp() {
+    initCards();
     loadWorkListData();
-    
     updateSiteRunningTime();
     setInterval(updateSiteRunningTime, 1000);
-});
+    if (window.initBackgrounds) window.initBackgrounds();
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+window.initApp = initApp;
