@@ -2571,12 +2571,38 @@ function startLive2DLoading() {
 }
 
 function loadLive2DScripts() {
-    const scripts = [
-        { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
-        { name: 'PIXI.js', src: 'https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js' },
-        { name: 'Live2D Display', src: 'https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/index.min.js' }
+    const scriptSets = [
+        [
+            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+            { name: 'PIXI.js', src: 'https://cdn.jsdelivr.net/npm/pixi.js@7.3.2/dist/browser/pixi.min.js' },
+            { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/@live2d/cubism-core@4.2.0/dist/live2dcubismcore.min.js' },
+            { name: 'Live2D Display', src: 'https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.5.0/dist/cubism4.min.js' }
+        ],
+        [
+            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+            { name: 'PIXI.js', src: 'https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js' },
+            { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/@live2d/cubism-core@4.2.0/dist/live2dcubismcore.min.js' },
+            { name: 'Live2D Display', src: 'https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js' }
+        ],
+        [
+            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+            { name: 'PIXI.js', src: 'https://cdn.jsdelivr.net/npm/pixi.js@7.3.2/dist/browser/pixi.min.js' },
+            { name: 'Live2D Core', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2dcubismcore.min.js' },
+            { name: 'Live2D Display', src: 'https://assets.crazying-dev.top/text/one/Live2D/pixi-live2d-display.min.js' }
+        ]
     ];
 
+    loadScriptSet(0, scriptSets);
+}
+
+function loadScriptSet(setIndex, scriptSets) {
+    if (setIndex >= scriptSets.length) {
+        updateLive2DProgress('依赖库加载失败', 0);
+        setTimeout(() => showLive2DError(), 1000);
+        return;
+    }
+
+    const scripts = scriptSets[setIndex];
     let loaded = 0;
     const total = scripts.length;
     let hasError = false;
@@ -2591,23 +2617,32 @@ function loadLive2DScripts() {
             updateLive2DProgress(`加载${scriptInfo.name}...`, progress);
             if (loaded === total) {
                 setTimeout(() => {
-                    if (typeof PIXI !== 'undefined' && typeof Live2DModel !== 'undefined') {
+                    const hasPIXI = typeof PIXI !== 'undefined';
+                    const hasLive2DModel = typeof Live2DModel !== 'undefined';
+                    const hasCore = typeof Live2DCubismCore !== 'undefined' || typeof cubism !== 'undefined';
+
+                    console.log('PIXI:', hasPIXI, 'Live2DModel:', hasLive2DModel, 'Core:', hasCore);
+
+                    const hasLive2DModelPixi = typeof PIXI !== 'undefined' && PIXI.live2d && typeof PIXI.live2d.Live2DModel !== 'undefined';
+
+                    if (hasPIXI && (hasLive2DModel || hasLive2DModelPixi || hasCore)) {
                         updateLive2DProgress('下载模型文件...', 35);
                         loadLPKModel('https://assets.crazying-dev.top/text/one/Live2D/HEI.lpk');
                     } else {
-                        updateLive2DProgress('依赖库加载失败', 0);
-                        setTimeout(() => showLive2DError(), 1000);
+                        updateLive2DProgress('切换备用源...', 0);
+                        loadScriptSet(setIndex + 1, scriptSets);
                     }
-                }, 200);
+                }, 300);
             }
         };
         script.onerror = () => {
             if (hasError) return;
             hasError = true;
-            console.error(`Failed to load ${scriptInfo.name}`);
-            updateLive2DProgress(`${scriptInfo.name}加载失败`, 0);
-            setTimeout(() => showLive2DError(), 1000);
+            console.error(`Failed to load ${scriptInfo.name} from ${scriptInfo.src}`);
+            updateLive2DProgress('切换备用源...', 0);
+            loadScriptSet(setIndex + 1, scriptSets);
         };
+        script.timeout = 10000;
         document.head.appendChild(script);
     });
 }
@@ -3157,7 +3192,8 @@ function initLive2DWithPIXI(data) {
                 autoInteract: false,
             };
 
-            Live2DModel.from(data.modelUrl, modelOptions)
+            const Live2DModelClass = typeof Live2DModel !== 'undefined' ? Live2DModel : PIXI.live2d.Live2DModel;
+            Live2DModelClass.from(data.modelUrl, modelOptions)
                 .then(model => {
                     updateLive2DProgress('调整模型位置...', 95);
 
