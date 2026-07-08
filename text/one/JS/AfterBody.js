@@ -2587,12 +2587,35 @@ function startLive2DLoading() {
 }
 
 function loadLive2DScripts() {
-    const scripts = [
-        { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
-        { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/@live2d/core@4.2.0/dist/live2dcubismcore.min.js' },
-        { name: 'Live2D Framework', src: 'https://cdn.jsdelivr.net/npm/@live2d/framework@4.2.0/dist/live2dcubismframework.min.js' }
+    const scriptSets = [
+        [
+            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+            { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/@live2d/cubism-core@4.2.0/dist/live2dcubismcore.min.js' },
+            { name: 'Live2D Framework', src: 'https://cdn.jsdelivr.net/npm/@live2d/cubism-framework@4.2.0/dist/live2dcubismframework.min.js' }
+        ],
+        [
+            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+            { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/cubismcore@4.2.0/lib/cubismcore.min.js' },
+            { name: 'Live2D Framework', src: 'https://cdn.jsdelivr.net/npm/cubismframework@4.2.0/lib/cubismframework.min.js' }
+        ],
+        [
+            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+            { name: 'Live2D Core', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2dcubismcore.min.js' },
+            { name: 'Live2D Framework', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2dcubismframework.min.js' }
+        ]
     ];
 
+    loadScriptSet(0, scriptSets);
+}
+
+function loadScriptSet(setIndex, scriptSets) {
+    if (setIndex >= scriptSets.length) {
+        updateLive2DProgress('依赖库加载失败', 0);
+        setTimeout(() => showLive2DError(), 1000);
+        return;
+    }
+
+    const scripts = scriptSets[setIndex];
     let loaded = 0;
     const total = scripts.length;
 
@@ -2604,14 +2627,21 @@ function loadLive2DScripts() {
             const progress = Math.round(10 + (loaded / total) * 25);
             updateLive2DProgress(`加载${scriptInfo.name}...`, progress);
             if (loaded === total) {
-                updateLive2DProgress('下载模型文件...', 35);
-                loadLPKModel('https://assets.crazying-dev.top/text/one/Live2D/HEI.lpk');
+                if (typeof Live2DCubismFramework !== 'undefined') {
+                    updateLive2DProgress('下载模型文件...', 35);
+                    loadLPKModel('https://assets.crazying-dev.top/text/one/Live2D/HEI.lpk');
+                } else {
+                    updateLive2DProgress('切换备用源...', 0);
+                    loadScriptSet(setIndex + 1, scriptSets);
+                }
             }
         };
         script.onerror = () => {
-            console.error(`Failed to load ${scriptInfo.name}`);
-            showLive2DError();
+            console.error(`Failed to load ${scriptInfo.name} from ${scriptInfo.src}`);
+            updateLive2DProgress('切换备用源...', 0);
+            loadScriptSet(setIndex + 1, scriptSets);
         };
+        script.timeout = 8000;
         document.head.appendChild(script);
     });
 }
