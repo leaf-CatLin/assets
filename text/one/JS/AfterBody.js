@@ -2539,11 +2539,9 @@ loadUserInfo().then(() => {
     });
 });
 
+let __live2dApp = null;
 let __live2dModel = null;
-let __live2dRenderer = null;
-let __live2dMatrix = null;
 let __live2dCanvas = null;
-let __live2dGl = null;
 
 function updateLive2DProgress(text, percent) {
     const fillEl = document.getElementById('live2d-progress-fill');
@@ -2559,20 +2557,6 @@ function initLive2DPage() {
     if (!canvas) return;
 
     __live2dCanvas = canvas;
-    const wrapper = document.getElementById('live2d-canvas-wrapper');
-    if (!wrapper) return;
-
-    const width = wrapper.clientWidth;
-    const height = wrapper.clientHeight;
-    canvas.width = width * window.devicePixelRatio;
-    canvas.height = height * window.devicePixelRatio;
-
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    if (!gl) {
-        showLive2DError();
-        return;
-    }
-    __live2dGl = gl;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', startLive2DLoading);
@@ -2587,61 +2571,43 @@ function startLive2DLoading() {
 }
 
 function loadLive2DScripts() {
-    const scriptSets = [
-        [
-            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
-            { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/@live2d/cubism-core@4.2.0/dist/live2dcubismcore.min.js' },
-            { name: 'Live2D Framework', src: 'https://cdn.jsdelivr.net/npm/@live2d/cubism-framework@4.2.0/dist/live2dcubismframework.min.js' }
-        ],
-        [
-            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
-            { name: 'Live2D Core', src: 'https://cdn.jsdelivr.net/npm/cubismcore@4.2.0/lib/cubismcore.min.js' },
-            { name: 'Live2D Framework', src: 'https://cdn.jsdelivr.net/npm/cubismframework@4.2.0/lib/cubismframework.min.js' }
-        ],
-        [
-            { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
-            { name: 'Live2D Core', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2dcubismcore.min.js' },
-            { name: 'Live2D Framework', src: 'https://assets.crazying-dev.top/text/one/Live2D/live2dcubismframework.min.js' }
-        ]
+    const scripts = [
+        { name: 'JSZip', src: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' },
+        { name: 'PIXI.js', src: 'https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js' },
+        { name: 'Live2D Display', src: 'https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/index.min.js' }
     ];
 
-    loadScriptSet(0, scriptSets);
-}
-
-function loadScriptSet(setIndex, scriptSets) {
-    if (setIndex >= scriptSets.length) {
-        updateLive2DProgress('依赖库加载失败', 0);
-        setTimeout(() => showLive2DError(), 1000);
-        return;
-    }
-
-    const scripts = scriptSets[setIndex];
     let loaded = 0;
     const total = scripts.length;
+    let hasError = false;
 
     scripts.forEach(scriptInfo => {
         const script = document.createElement('script');
         script.src = scriptInfo.src;
         script.onload = () => {
+            if (hasError) return;
             loaded++;
             const progress = Math.round(10 + (loaded / total) * 25);
             updateLive2DProgress(`加载${scriptInfo.name}...`, progress);
             if (loaded === total) {
-                if (typeof Live2DCubismFramework !== 'undefined') {
-                    updateLive2DProgress('下载模型文件...', 35);
-                    loadLPKModel('https://assets.crazying-dev.top/text/one/Live2D/HEI.lpk');
-                } else {
-                    updateLive2DProgress('切换备用源...', 0);
-                    loadScriptSet(setIndex + 1, scriptSets);
-                }
+                setTimeout(() => {
+                    if (typeof PIXI !== 'undefined' && typeof Live2DModel !== 'undefined') {
+                        updateLive2DProgress('下载模型文件...', 35);
+                        loadLPKModel('https://assets.crazying-dev.top/text/one/Live2D/HEI.lpk');
+                    } else {
+                        updateLive2DProgress('依赖库加载失败', 0);
+                        setTimeout(() => showLive2DError(), 1000);
+                    }
+                }, 200);
             }
         };
         script.onerror = () => {
-            console.error(`Failed to load ${scriptInfo.name} from ${scriptInfo.src}`);
-            updateLive2DProgress('切换备用源...', 0);
-            loadScriptSet(setIndex + 1, scriptSets);
+            if (hasError) return;
+            hasError = true;
+            console.error(`Failed to load ${scriptInfo.name}`);
+            updateLive2DProgress(`${scriptInfo.name}加载失败`, 0);
+            setTimeout(() => showLive2DError(), 1000);
         };
-        script.timeout = 8000;
         document.head.appendChild(script);
     });
 }
@@ -2658,13 +2624,14 @@ function loadLPKModel(url) {
 
                 reader.read().then(function processChunk({ done, value }) {
                     if (done) {
-                        resolve(new Uint8Array(chunks.reduce((acc, chunk) => acc + chunk.length, 0)).map((_, i) => {
-                            let offset = 0;
-                            for (const chunk of chunks) {
-                                if (i < offset + chunk.length) return chunk[i - offset];
-                                offset += chunk.length;
-                            }
-                        }));
+                        const totalLen = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
+                        const result = new Uint8Array(totalLen);
+                        let offset = 0;
+                        for (const chunk of chunks) {
+                            result.set(chunk, offset);
+                            offset += chunk.length;
+                        }
+                        resolve(result.buffer);
                         return;
                     }
 
@@ -2684,23 +2651,12 @@ function loadLPKModel(url) {
             return JSZip.loadAsync(buffer);
         })
         .then(zip => {
-            updateLive2DProgress('读取模型配置...', 70);
-            const files = Object.keys(zip.files);
-            const modelFile = files.find(f => f.endsWith('.model3.json'));
-
-            if (!modelFile) {
-                throw new Error('Model JSON file not found in LPK');
-            }
-
-            return Promise.all([
-                zip.file(modelFile).async('text'),
-                zip
-            ]);
+            updateLive2DProgress('提取模型资源...', 70);
+            return extractLPKResources(zip);
         })
-        .then(([jsonStr, zip]) => {
-            updateLive2DProgress('初始化渲染引擎...', 75);
-            const settings = JSON.parse(jsonStr);
-            initLive2DFramework(settings, zip);
+        .then(resources => {
+            updateLive2DProgress('初始化渲染引擎...', 80);
+            return initLive2DWithPIXI(resources);
         })
         .catch(err => {
             console.error('LPK load error:', err);
@@ -2708,121 +2664,212 @@ function loadLPKModel(url) {
         });
 }
 
-function initLive2DFramework(settings, zip) {
-    try {
-        updateLive2DProgress('启动Live2D核心...', 80);
-        Live2DCubismFramework.Core.startUp();
+function extractLPKResources(zip) {
+    const files = Object.keys(zip.files);
+    const modelFile = files.find(f => f.endsWith('.model3.json'));
 
-        const canvas = __live2dCanvas;
-        const gl = __live2dGl;
+    if (!modelFile) {
+        throw new Error('Model JSON file not found in LPK');
+    }
 
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
+    updateLive2DProgress('读取模型配置...', 72);
+    const modelPath = modelFile.substring(0, modelFile.lastIndexOf('/') + 1);
 
-        updateLive2DProgress('初始化渲染器...', 85);
-        __live2dRenderer = new Live2DCubismFramework.Renderer();
-        __live2dRenderer.initialize(gl);
-        __live2dRenderer.setIsPremultipliedAlpha(true);
+    return zip.file(modelFile).async('text').then(jsonStr => {
+        const settings = JSON.parse(jsonStr);
+        const blobUrls = {};
+        const allFiles = new Set();
 
-        __live2dMatrix = new Live2DCubismFramework.Matrix44();
-        __live2dMatrix.scale(1, -1);
-        __live2dMatrix.translate(0, -1);
-
-        const width = canvas.width;
-        const height = canvas.height;
-        const projection = Live2DCubismFramework.Matrix44.orthographic(-width / 2, width / 2, -height / 2, height / 2, -1, 1);
-        __live2dRenderer.setProjectionMatrix(projection);
-
-        updateLive2DProgress('加载模型资源...', 90);
-        const resourceManager = new Live2DCubismFramework.ResourceManager(
-            (path) => { return path; },
-            null,
-            zip
-        );
-
-        const modelLoader = new Live2DCubismFramework.ModelLoader(resourceManager);
-        modelLoader.loadModel(settings, {
-            onProgress: (progress) => {
-                const percent = Math.round(90 + progress * 5);
-                updateLive2DProgress('加载模型资源...', Math.min(percent, 98));
-            },
-            onSuccess: (model) => {
-                __live2dModel = model;
-                updateLive2DProgress('准备完成...', 100);
-                setTimeout(() => {
-                    const loadingEl = document.getElementById('live2d-loading');
-                    if (loadingEl) loadingEl.style.display = 'none';
-                    startLive2DRendering();
-                }, 300);
-            },
-            onError: (message) => {
-                console.error('Model load error:', message);
-                showLive2DError();
+        const addFile = (path) => {
+            if (path && typeof path === 'string') {
+                allFiles.add(modelPath + path);
             }
+        };
+
+        const addFiles = (arr) => {
+            if (Array.isArray(arr)) {
+                arr.forEach(f => addFile(f));
+            }
+        };
+
+        const refs = settings.FileReferences || {};
+        addFile(refs.Moc);
+        addFile(refs.Physics);
+        addFile(refs.Pose);
+        addFile(refs.DisplayInfo);
+        addFiles(refs.Textures);
+        addFiles(refs.Motions ? Object.values(refs.Motions).flat() : []);
+        addFiles(refs.Expressions || []);
+
+        const fileList = Array.from(allFiles);
+        const totalFiles = fileList.length;
+        let loaded = 0;
+
+        const loadFile = (filePath) => {
+            const file = zip.file(filePath);
+            if (!file) return Promise.resolve();
+
+            const relativePath = filePath.substring(modelPath.length);
+            const ext = relativePath.split('.').pop().toLowerCase();
+
+            let mimeType = 'application/octet-stream';
+            if (ext === 'png') mimeType = 'image/png';
+            else if (ext === 'json') mimeType = 'application/json';
+            else if (ext === 'moc3') mimeType = 'application/octet-stream';
+            else if (ext === 'motion3.json') mimeType = 'application/json';
+
+            return file.async('blob').then(blob => {
+                blobUrls[relativePath] = URL.createObjectURL(blob);
+                loaded++;
+                const percent = Math.round(72 + (loaded / totalFiles) * 8);
+                updateLive2DProgress('提取模型资源...', Math.min(percent, 80));
+            });
+        };
+
+        return Promise.all(fileList.map(loadFile)).then(() => {
+            const newSettings = JSON.parse(JSON.stringify(settings));
+
+            const replacePath = (obj, key) => {
+                if (obj[key] && typeof obj[key] === 'string') {
+                    if (blobUrls[obj[key]]) {
+                        obj[key] = blobUrls[obj[key]];
+                    }
+                }
+            };
+
+            const replacePaths = (obj, key) => {
+                if (obj[key] && Array.isArray(obj[key])) {
+                    obj[key] = obj[key].map(p => blobUrls[p] || p);
+                }
+            };
+
+            const newRefs = newSettings.FileReferences || {};
+            replacePath(newRefs, 'Moc');
+            replacePath(newRefs, 'Physics');
+            replacePath(newRefs, 'Pose');
+            replacePath(newRefs, 'DisplayInfo');
+            replacePaths(newRefs, 'Textures');
+
+            if (newRefs.Motions) {
+                Object.keys(newRefs.Motions).forEach(group => {
+                    newRefs.Motions[group] = newRefs.Motions[group].map(m => {
+                        if (m.File && blobUrls[m.File]) {
+                            return { ...m, File: blobUrls[m.File] };
+                        }
+                        return m;
+                    });
+                });
+            }
+
+            if (newRefs.Expressions) {
+                newRefs.Expressions = newRefs.Expressions.map(e => {
+                    if (e.File && blobUrls[e.File]) {
+                        return { ...e, File: blobUrls[e.File] };
+                    }
+                    return e;
+                });
+            }
+
+            const modelJsonStr = JSON.stringify(newSettings);
+            const modelBlob = new Blob([modelJsonStr], { type: 'application/json' });
+            const modelUrl = URL.createObjectURL(modelBlob);
+
+            return { modelUrl, settings: newSettings, blobUrls };
         });
-    } catch (e) {
-        console.error('Live2D init error:', e);
-        showLive2DError();
-    }
+    });
 }
 
-function startLive2DRendering() {
-    if (!__live2dModel || !__live2dRenderer || !__live2dCanvas) return;
+function initLive2DWithPIXI(data) {
+    return new Promise((resolve, reject) => {
+        try {
+            const canvas = __live2dCanvas;
+            const wrapper = document.getElementById('live2d-canvas-wrapper');
+            const width = wrapper.clientWidth;
+            const height = wrapper.clientHeight;
 
-    const gl = __live2dGl;
-    const canvas = __live2dCanvas;
+            updateLive2DProgress('创建PIXI应用...', 82);
 
-    function render() {
-        if (!__live2dModel) return;
+            const app = new PIXI.Application({
+                view: canvas,
+                width: width,
+                height: height,
+                transparent: true,
+                autoStart: true,
+                antialias: true,
+                resolution: window.devicePixelRatio || 1,
+            });
 
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            __live2dApp = app;
 
-        __live2dModel.update();
-        __live2dRenderer.drawModel(__live2dModel, __live2dMatrix);
+            updateLive2DProgress('加载Live2D模型...', 85);
 
-        requestAnimationFrame(render);
-    }
+            const modelOptions = {
+                autoInteract: false,
+            };
 
-    render();
+            Live2DModel.from(data.modelUrl, modelOptions)
+                .then(model => {
+                    updateLive2DProgress('调整模型位置...', 95);
 
-    canvas.addEventListener('mousemove', handleLive2DMouseMove);
-    canvas.addEventListener('click', handleLive2DClick);
-}
+                    const scale = Math.min(width / model.width, height / model.height) * 0.9;
+                    model.scale.set(scale);
+                    model.x = width / 2;
+                    model.y = height / 2 + (model.height * scale * 0.1);
+                    model.anchor.set(0.5, 0.5);
 
-function handleLive2DMouseMove(e) {
-    if (!__live2dModel) return;
+                    app.stage.addChild(model);
+                    __live2dModel = model;
 
-    const canvas = __live2dCanvas;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    const y = -((e.clientY - rect.top) / rect.height - 0.5) * 2;
+                    model.on('hit', (hitAreas) => {
+                        if (hitAreas.includes('Body') || hitAreas.includes('Head')) {
+                            model.motion('tap_body');
+                        }
+                    });
 
-    __live2dModel.setParameterValueById('PARAM_ANGLE_X', x * 30);
-    __live2dModel.setParameterValueById('PARAM_ANGLE_Y', y * 30);
-    __live2dModel.setParameterValueById('PARAM_BODY_ANGLE_X', x * 10);
-    __live2dModel.setParameterValueById('PARAM_EYE_BALL_X', x);
-    __live2dModel.setParameterValueById('PARAM_EYE_BALL_Y', y);
-}
+                    updateLive2DProgress('准备完成...', 100);
+                    setTimeout(() => {
+                        const loadingEl = document.getElementById('live2d-loading');
+                        if (loadingEl) loadingEl.style.display = 'none';
+                    }, 300);
 
-function handleLive2DClick(e) {
-    if (!__live2dModel) return;
-    __live2dModel.startRandomMotion('Tap');
+                    resolve(model);
+                })
+                .catch(err => {
+                    console.error('Live2D model load error:', err);
+                    reject(err);
+                });
+
+            window.addEventListener('resize', () => {
+                if (!__live2dApp || !__live2dModel) return;
+                const w = wrapper.clientWidth;
+                const h = wrapper.clientHeight;
+                app.renderer.resize(w, h);
+                const s = Math.min(w / __live2dModel.width, h / __live2dModel.height) * 0.9;
+                __live2dModel.scale.set(s);
+                __live2dModel.x = w / 2;
+                __live2dModel.y = h / 2 + (__live2dModel.height * s * 0.1);
+            });
+
+        } catch (e) {
+            console.error('PIXI init error:', e);
+            reject(e);
+        }
+    });
 }
 
 function live2dExpression(type) {
     if (!__live2dModel) return;
 
     const expressions = {
-        'happy': 'Expression_Happy',
-        'sad': 'Expression_Sad',
-        'surprised': 'Expression_Surprised',
-        'angry': 'Expression_Angry'
+        'happy': 'f02',
+        'sad': 'f03',
+        'surprised': 'f04',
+        'angry': 'f05'
     };
 
     const expression = expressions[type];
     if (expression) {
-        __live2dModel.setExpression(expression);
+        __live2dModel.expression(expression);
     }
 }
 
