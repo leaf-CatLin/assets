@@ -2697,106 +2697,112 @@ function loadScriptSet(setIndex, scriptSets) {
 }
 
 function md5Hash(str) {
-    const md5 = (string) => {
-        let hc = '0123456789abcdef';
-        const rh = n => {
-            let j, s = '';
-            for(j = 0; j <= 3; j++)
-                s += hc.charAt((n >> (j * 8 + 4)) & 0x0F) + hc.charAt((n >> (j * 8)) & 0x0F);
-            return s;
-        };
-        const ad = (a, b) => {
-            let c = (a & 0xFFFF) + (b & 0xFFFF);
-            return (a >> 16) + (b >> 16) + (c >> 16) << 16 | c & 0xFFFF;
-        };
-        const rl = (a, b) => (a << b) | (a >>> (32 - b));
-        const cm = (q, a, b, x, s, t) => ad(rl(ad(a, ad(b, ad(x, t))), s), q);
-        let i, l,
-            k = [],
-            w = [],
-            a = 1732584193,
-            b = -271733879,
-            c = -1732584194,
-            d = 271733878;
-        for(i = 0; i <= ((l = string.length) - 1); i++)
-            k[i >> 2] |= string.charCodeAt(i) << ((i % 4) << 3);
-        k[l >> 2] |= 0x80 << ((l % 4) << 3);
-        k[(((l + 64) >>> 9) << 4) + 14] = l << 3;
-        for(i = 0; i < k.length; i += 16) {
-            w = k.slice(i, i + 16);
-            let aa = a, bb = b, cc = c, dd = d;
-            a = cm(b, a, d, w[0], 7, -680876936);
-            d = cm(a, d, c, w[1], 12, -389564586);
-            c = cm(d, c, b, w[2], 17, 606105819);
-            b = cm(c, b, a, w[3], 22, -1044525330);
-            a = cm(b, a, d, w[4], 7, -176418897);
-            d = cm(a, d, c, w[5], 12, 1200080426);
-            c = cm(d, c, b, w[6], 17, -1473231341);
-            b = cm(c, b, a, w[7], 22, -45705983);
-            a = cm(b, a, d, w[8], 7, 1770035416);
-            d = cm(a, d, c, w[9], 12, -1958414417);
-            c = cm(d, c, b, w[10], 17, -42063);
-            b = cm(c, b, a, w[11], 22, -1990404162);
-            a = cm(b, a, d, w[12], 7, 1804603682);
-            d = cm(a, d, c, w[13], 12, -40341101);
-            c = cm(d, c, b, w[14], 17, -1502002290);
-            b = cm(c, b, a, w[15], 22, 1236535329);
-            a = cm(c, a, d, w[1], 5, -165796510);
-            d = cm(a, d, c, w[6], 9, -1069501632);
-            c = cm(d, c, b, w[11], 14, 643717713);
-            b = cm(c, b, a, w[0], 20, -373897302);
-            a = cm(c, a, d, w[5], 5, -701558691);
-            d = cm(a, d, c, w[10], 9, 38016083);
-            c = cm(d, c, b, w[15], 14, -660478335);
-            b = cm(c, b, a, w[4], 20, -405537848);
-            a = cm(c, a, d, w[9], 5, 568446438);
-            d = cm(a, d, c, w[14], 9, -1019803690);
-            c = cm(d, c, b, w[3], 14, -187363961);
-            b = cm(c, b, a, w[8], 20, 1163531501);
-            a = cm(c, a, d, w[13], 5, -1444681467);
-            d = cm(a, d, c, w[2], 9, -51403784);
-            c = cm(d, c, b, w[7], 14, 1735328473);
-            b = cm(c, b, a, w[12], 20, -1926607734);
-            a = cm(d, a, d, w[5], 4, -378558);
-            d = cm(a, d, c, w[8], 11, -2022574463);
-            c = cm(d, c, b, w[11], 16, 1839030562);
-            b = cm(c, b, a, w[14], 23, -35309556);
-            a = cm(d, a, d, w[1], 4, -1530992060);
-            d = cm(a, d, c, w[4], 11, 1272893353);
-            c = cm(d, c, b, w[7], 16, -155497632);
-            b = cm(c, b, a, w[10], 23, -1094730640);
-            a = cm(d, a, d, w[13], 4, 681279174);
-            d = cm(a, d, c, w[0], 11, -358537222);
-            c = cm(d, c, b, w[3], 16, -722521979);
-            b = cm(c, b, a, w[6], 23, 76029189);
-            a = cm(d, a, d, w[9], 4, -640364487);
-            d = cm(a, d, c, w[12], 11, -421815835);
-            c = cm(d, c, b, w[15], 16, 530742520);
-            b = cm(c, b, a, w[2], 23, -995338651);
-            a = cm(b, a, d, w[0], 6, -198630844);
-            d = cm(a, d, c, w[7], 10, 1126891415);
-            c = cm(d, c, b, w[14], 15, -1416354905);
-            b = cm(c, b, a, w[5], 21, -57434055);
-            a = cm(b, a, d, w[12], 6, 1700485571);
-            d = cm(a, d, c, w[3], 10, -1894986606);
-            c = cm(d, c, b, w[10], 15, -1051523);
-            b = cm(c, b, a, w[1], 21, -2054922799);
-            a = cm(b, a, d, w[8], 6, 1873313359);
-            d = cm(a, d, c, w[15], 10, -30611744);
-            c = cm(d, c, b, w[6], 15, -1560198380);
-            b = cm(c, b, a, w[13], 21, 1309151649);
-            a = cm(b, a, d, w[4], 6, -145523070);
-            d = cm(a, d, c, w[11], 10, -1120210379);
-            c = cm(d, c, b, w[2], 15, 718787259);
-            b = cm(c, b, a, w[9], 21, -343485551);
-            a = ad(a, aa);
-            b = ad(b, bb);
-            c = ad(c, cc);
-            d = ad(d, dd);
-        }
-        return rh(a) + rh(b) + rh(c) + rh(d);
+    const rotateLeft = (value, shift) => (value << shift) | (value >>> (32 - shift));
+    
+    const addUnsigned = (x, y) => {
+        const lsw = (x & 0xFFFF) + (y & 0xFFFF);
+        const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
+        return (msw << 16) | (lsw & 0xFFFF);
     };
-    return Promise.resolve(md5(str));
+    
+    const md5Round = (a, b, c, d, x, s, ac) => {
+        const f = (b & c) | (~b & d);
+        return addUnsigned(rotateLeft(addUnsigned(addUnsigned(a, f), addUnsigned(x, ac)), s), b);
+    };
+    
+    const md5Round2 = (a, b, c, d, x, s, ac) => {
+        const f = (b & d) | (c & ~d);
+        return addUnsigned(rotateLeft(addUnsigned(addUnsigned(a, f), addUnsigned(x, ac)), s), b);
+    };
+    
+    const md5Round3 = (a, b, c, d, x, s, ac) => {
+        const f = b ^ c ^ d;
+        return addUnsigned(rotateLeft(addUnsigned(addUnsigned(a, f), addUnsigned(x, ac)), s), b);
+    };
+    
+    const md5Round4 = (a, b, c, d, x, s, ac) => {
+        const f = c ^ (b | ~d);
+        return addUnsigned(rotateLeft(addUnsigned(addUnsigned(a, f), addUnsigned(x, ac)), s), b);
+    };
+    
+    const state = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476];
+    const constants = [
+        0xD76AA478, 0xE8C7B756, 0x242070DB, 0xC1BDCEEE,
+        0xF57C0FAF, 0x4787C62A, 0xA8304613, 0xFD469501,
+        0x698098D8, 0x8B44F7AF, 0xFFFF5BB1, 0x895CD7BE,
+        0x6B901122, 0xFD987193, 0xA679438E, 0x49B40821,
+        0xF61E2562, 0xC040B340, 0x265E5A51, 0xE9B6C7AA,
+        0xD62F105D, 0x02441453, 0xD8A1E681, 0xE7D3FBC8,
+        0x21E1CDE6, 0xC33707D6, 0xF4D50D87, 0x455A14ED,
+        0xA9E3E905, 0xFCEFA3F8, 0x676F02D9, 0x8D2A4C8A,
+        0xFFFA3942, 0x8771F681, 0x6D9D6122, 0xFDE5380C,
+        0xA4BEEA44, 0x4BDECFA9, 0xF6BB4B60, 0xBEBFBC70,
+        0x289B7EC6, 0xEAA127FA, 0xD4EF3085, 0x04881D05,
+        0xD9D4D039, 0xE6DB99E5, 0x1FA27CF8, 0xC4AC5665,
+        0xF4292244, 0x432AFF97, 0xAB9423A7, 0xFC93A039,
+        0x655B59C3, 0x8F0CCC92, 0xFFEFF47D, 0x85845DD1,
+        0x6FA87E4F, 0xFE2CE6E0, 0xA3014314, 0x4E0811A1,
+        0xF7537E82, 0xBD3AF235, 0x2AD7D2BB, 0xEB86D391
+    ];
+    
+    const shifts = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+    ];
+    
+    const input = [];
+    const inputLen = str.length * 8;
+    
+    for (let i = 0; i < str.length; i++) {
+        input[i >> 2] |= str.charCodeAt(i) << ((i % 4) * 8);
+    }
+    
+    input[str.length >> 2] |= 0x80 << ((str.length % 4) * 8);
+    input[(((str.length + 8) >>> 6) << 4) + 14] = inputLen;
+    
+    for (let i = 0; i < input.length; i += 16) {
+        const [aa, bb, cc, dd] = state;
+        
+        let a = aa, b = bb, c = cc, d = dd;
+        
+        for (let j = 0; j < 16; j++) {
+            a = md5Round(a, b, c, d, input[i + j], shifts[j], constants[j]);
+            [a, b, c, d] = [d, a, b, c];
+        }
+        
+        for (let j = 16; j < 32; j++) {
+            a = md5Round2(a, b, c, d, input[i + ((j * 5 + 1) % 16)], shifts[j], constants[j]);
+            [a, b, c, d] = [d, a, b, c];
+        }
+        
+        for (let j = 32; j < 48; j++) {
+            a = md5Round3(a, b, c, d, input[i + ((j * 3 + 5) % 16)], shifts[j], constants[j]);
+            [a, b, c, d] = [d, a, b, c];
+        }
+        
+        for (let j = 48; j < 64; j++) {
+            a = md5Round4(a, b, c, d, input[i + (j * 7 % 16)], shifts[j], constants[j]);
+            [a, b, c, d] = [d, a, b, c];
+        }
+        
+        state[0] = addUnsigned(state[0], a);
+        state[1] = addUnsigned(state[1], b);
+        state[2] = addUnsigned(state[2], c);
+        state[3] = addUnsigned(state[3], d);
+    }
+    
+    let result = '';
+    for (let i = 0; i < 4; i++) {
+        const val = state[i];
+        for (let j = 0; j < 4; j++) {
+            const byte = (val >> (j * 8)) & 0xFF;
+            result += byte.toString(16).padStart(2, '0');
+        }
+    }
+    
+    return Promise.resolve(result);
 }
 
 function lpkGenKey(str) {
