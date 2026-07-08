@@ -2916,6 +2916,9 @@ function decryptLPK(zip) {
         const zipFiles = Object.keys(zip.files);
         let configFilename = null;
 
+        console.log('MD5("config.mlve"):', configHash);
+        console.log('LPK files:', zipFiles);
+
         const hashedConfig = configHash + '.bin3';
         const hashedConfigNoExt = configHash;
 
@@ -2925,6 +2928,12 @@ function decryptLPK(zip) {
             configFilename = hashedConfigNoExt;
         } else if (zipFiles.includes('config.mlve')) {
             configFilename = 'config.mlve';
+        } else {
+            const jsonFile = zipFiles.find(f => f.endsWith('.model3.json'));
+            if (jsonFile) {
+                console.log('Found model3.json directly:', jsonFile);
+                return extractPlainLPK(zip, { list: [{ costume: [{ path: jsonFile }] }] });
+            }
         }
 
         if (!configFilename) {
