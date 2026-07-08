@@ -2328,6 +2328,23 @@ input {
     display: flex;
     align-items: center;
     justify-content: center;
+    z-index: 10;
+}
+
+.prefix-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 4px;
+    width: 16px;
+    height: 16px;
+}
+
+.prefix-badge svg,
+.prefix-badge-inline svg {
+    all: unset !important;
+    width: 100%;
+    height: 100%;
+    display: block !important;
 }
 
 .user-profile-info {
