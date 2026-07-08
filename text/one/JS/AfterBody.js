@@ -3351,7 +3351,7 @@ function initLive2DWithPIXI(data) {
             updateLive2DProgress('加载Live2D模型...', 85);
 
             const modelOptions = {
-                autoInteract: false,
+                autoInteract: true,
             };
 
             const Live2DModelClass = typeof Live2DModel !== 'undefined' ? Live2DModel : PIXI.live2d.Live2DModel;
@@ -3369,9 +3369,19 @@ function initLive2DWithPIXI(data) {
                     __live2dModel = model;
 
                     model.on('hit', (hitAreas) => {
-                        if (hitAreas.includes('Body') || hitAreas.includes('Head')) {
+                        if (hitAreas.includes('Body')) {
                             model.motion('tap_body');
+                        } else if (hitAreas.includes('Head')) {
+                            model.motion('tap_head');
                         }
+                    });
+
+                    canvas.addEventListener('mousemove', (e) => {
+                        if (!__live2dModel) return;
+                        const rect = canvas.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / rect.width * width;
+                        const y = (e.clientY - rect.top) / rect.height * height;
+                        __live2dModel.touch(x, y);
                     });
 
                     updateLive2DProgress('准备完成...', 100);
