@@ -776,6 +776,10 @@ function ShowUserProfileEdit() {
         ${__profileDetailStyles()}
         <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
         <div class="age-detail-edit-group">
+            <label>头像URL</label>
+            <input type="text" id="edit-avatar" value="${escapeHtml(u.avatar || '')}" placeholder="输入头像图片URL" />
+        </div>
+        <div class="age-detail-edit-group">
             <label>用户名</label>
             <input type="text" id="edit-username" value="${u.name || ''}" />
         </div>
@@ -856,16 +860,22 @@ function SaveUserProfileEdit() {
     const nameVal = nameEl ? nameEl.value.trim() : '';
     const introEl = document.getElementById('edit-intro');
     const introVal = introEl ? introEl.value.trim() : '';
+    const avatarEl = document.getElementById('edit-avatar');
+    const avatarVal = avatarEl ? avatarEl.value.trim() : '';
     const bpDate = __bpGetDate();
     const hasGender = __editSelectedGender !== undefined && __editSelectedGender !== null;
     const hasAge = !!bpDate;
     const hasName = !!nameVal && nameVal !== (__profileCurrentUser ? __profileCurrentUser.name : '');
     const hasIntro = introVal !== (__profileCurrentUser ? (__profileCurrentUser.intro || '') : '');
-    if (!hasGender && !hasAge && !hasName && !hasIntro) {
+    const hasAvatar = !!avatarVal && avatarVal !== (__profileCurrentUser ? (__profileCurrentUser.avatar || '') : '');
+    if (!hasGender && !hasAge && !hasName && !hasIntro && !hasAvatar) {
         alert('未修改任何内容');
         return;
     }
     const tasks = [];
+    if (hasAvatar) {
+        tasks.push({ avatar: avatarVal });
+    }
     if (hasName) {
         tasks.push({ Name: nameVal });
     }
@@ -885,6 +895,7 @@ function SaveUserProfileEdit() {
                 const genderEl = document.getElementById('user-profile-gender');
                 const ageEl = document.getElementById('user-profile-age');
                 const introPageEl = document.getElementById('user-profile-intro');
+                const avatarPageEl = document.getElementById('user-profile-avatar-img');
                 if (namePageEl) {
                     namePageEl.innerHTML = sanitizeUsernameHtml(__profileCurrentUser.name || '');
                 }
@@ -897,9 +908,17 @@ function SaveUserProfileEdit() {
                 if (introPageEl) {
                     introPageEl.innerHTML = __profileCurrentUser.intro ? __profileCurrentUser.intro : '这个人很懒，什么都没留下~';
                 }
+                if (avatarPageEl && hasAvatar) {
+                    avatarPageEl.src = __profileCurrentUser.avatar;
+                }
                 const headerNameEl = document.getElementById('user-name');
                 if (headerNameEl && hasName) {
                     headerNameEl.innerHTML = sanitizeUsernameHtml(__profileCurrentUser.name || '');
+                }
+                const headerAvatarEl = document.getElementById('user-avatar');
+                if (headerAvatarEl && hasAvatar) {
+                    const headerImg = headerAvatarEl.querySelector('img');
+                    if (headerImg) headerImg.src = __profileCurrentUser.avatar;
                 }
                 ShowUserProfileDetail();
             }
@@ -1010,6 +1029,29 @@ function loadUserProfileInfo(userId) {
             if (postCountEl && stats) postCountEl.innerText = stats.post_count;
             if (totalLikesEl && stats) totalLikesEl.innerText = stats.total_likes;
             if (totalViewsEl && stats) totalViewsEl.innerText = stats.total_views;
+
+            const followStats = data.follow_stats;
+            const followingEl = document.getElementById('user-following-count');
+            const followerEl = document.getElementById('user-follower-count');
+            if (followingEl && followStats) followingEl.innerText = followStats.following_count;
+            if (followerEl && followStats) followerEl.innerText = followStats.follower_count;
+
+            const followBtnEl = document.getElementById('user-follow-btn');
+            if (followBtnEl) {
+                if (data.is_self) {
+                    followBtnEl.style.display = 'none';
+                } else {
+                    followBtnEl.style.display = '';
+                    if (data.is_following) {
+                        followBtnEl.classList.add('following');
+                        followBtnEl.innerHTML = '<i class="fa fa-check"></i> 已关注';
+                    } else {
+                        followBtnEl.classList.remove('following');
+                        followBtnEl.innerHTML = '<i class="fa fa-plus"></i> 关注';
+                    }
+                    followBtnEl.onclick = function() { toggleFollowUser(userId); };
+                }
+            }
 
             if (typeof __setProfileUser === 'function') {
                 __setProfileUser(user, userId);
@@ -2010,6 +2052,7 @@ function renderPostCard(post) {
 
 let __currentPostId = null;
 let __postLiked = false;
+let __postFavorited = false;
 
 function initPostDetailPage() {
     const container = document.getElementById('post-detail-container');
@@ -2023,6 +2066,7 @@ function initPostDetailPage() {
     }
     __currentPostId = match[1];
     __postLiked = false;
+    __postFavorited = false;
 
     fetch(`/api/posts/${__currentPostId}`)
         .then(res => res.json())
@@ -2031,6 +2075,8 @@ function initPostDetailPage() {
                 container.innerHTML = '<div class="post-error">帖子不存在</div>';
                 return;
             }
+            __postLiked = !!data.liked;
+            __postFavorited = !!data.favorited;
             renderPostDetail(data.post, data.comments);
         })
         .catch(() => {
@@ -2103,6 +2149,9 @@ function renderPostDetail(post, comments) {
     const deleteBtnHtml = UserId && post.user_id === UserId ?
         `<button class="post-action-btn post-delete-btn" onclick="deletePost('${post.id}')"><i class="fa fa-trash-o"></i><span>删除</span></button>` : '';
 
+    const reportBtnHtml = (!UserId || post.user_id !== UserId) ?
+        `<button class="post-action-btn" onclick="showReportDialog('${post.id}')"><i class="fa fa-flag"></i><span>举报</span></button>` : '';
+
     container.innerHTML = `
 <div class="post-detail">
     <div class="post-detail-header">
@@ -2140,6 +2189,10 @@ function renderPostDetail(post, comments) {
                 <i class="fa fa-thumbs-up"></i>
                 <span id="post-like-count">${post.likes || 0}</span>
             </button>
+            <button class="post-action-btn ${__postFavorited ? 'favorited' : ''}" id="post-favorite-btn" onclick="togglePostFavorite()">
+                <i class="fa fa-bookmark"></i>
+                <span>收藏</span>
+            </button>
             <button class="post-action-btn" onclick="document.getElementById('comment-input').focus()">
                 <i class="fa fa-comment"></i>
                 <span>${comments ? comments.filter(c => !c.parent_id).length : 0}</span>
@@ -2148,6 +2201,7 @@ function renderPostDetail(post, comments) {
                 <i class="fa fa-share-alt"></i>
                 <span>分享</span>
             </button>
+            ${reportBtnHtml}
             ${deleteBtnHtml}
         </div>
     </article>
@@ -2238,19 +2292,107 @@ function togglePostLike() {
         window.location.href = '/login';
         return;
     }
-    if (__postLiked) return;
 
     fetch(`/api/posts/${__currentPostId}/like`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                __postLiked = true;
-                btn.classList.add('liked');
+                __postLiked = data.liked;
+                if (data.liked) {
+                    btn.classList.add('liked');
+                } else {
+                    btn.classList.remove('liked');
+                }
                 const count = document.getElementById('post-like-count');
                 if (count) count.textContent = data.likes || 0;
             }
         })
         .catch(() => {});
+}
+
+function togglePostFavorite() {
+    if (!__currentPostId) return;
+    const btn = document.getElementById('post-favorite-btn');
+    if (!btn || !UserId) {
+        window.location.href = '/login';
+        return;
+    }
+
+    fetch(`/api/posts/${__currentPostId}/favorite`, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                __postFavorited = data.favorited;
+                if (data.favorited) {
+                    btn.classList.add('favorited');
+                } else {
+                    btn.classList.remove('favorited');
+                }
+            }
+        })
+        .catch(() => {});
+}
+
+function showReportDialog(postId) {
+    if (!postId || !UserId) {
+        window.location.href = '/login';
+        return;
+    }
+    const reasons = [
+        { value: 'spam', label: '垃圾广告' },
+        { value: 'abuse', label: '辱骂攻击' },
+        { value: 'porn', label: '色情低俗' },
+        { value: 'illegal', label: '违法违规' },
+        { value: 'infringement', label: '侵权抄袭' },
+        { value: 'other', label: '其他' }
+    ];
+    let reasonHtml = reasons.map(r =>
+        `<label class="report-reason-item"><input type="radio" name="report-reason" value="${r.value}"> ${r.label}</label>`
+    ).join('');
+    UpdataWindowsCardWithCenterSreen(`
+        <style>
+        .report-dialog h3 { margin-bottom: 12px; }
+        .report-reason-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        .report-reason-item { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 0; }
+        .report-reason-item input { cursor: pointer; }
+        .report-detail-input { width: 100%; min-height: 60px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg-item); color: var(--color-text-primary); font: inherit; resize: vertical; }
+        .report-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+        .report-submit { padding: 6px 18px; border-radius: 6px; border: none; background: var(--color-primary); color: #fff; cursor: pointer; }
+        .report-cancel { padding: 6px 18px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-bg-item); color: var(--color-text-primary); cursor: pointer; }
+        </style>
+        <h3><i class="fa fa-flag"></i> 举报帖子</h3>
+        <div class="report-reason-list">${reasonHtml}</div>
+        <textarea class="report-detail-input" id="report-detail" placeholder="补充说明（可选，最多500字）" maxlength="500"></textarea>
+        <div class="report-actions">
+            <button class="report-cancel" onclick="ShowOrhidenWindowsCardWithCenterSreen()">取消</button>
+            <button class="report-submit" onclick="submitReport('${postId}')">提交举报</button>
+        </div>
+    `);
+}
+
+function submitReport(postId) {
+    const selected = document.querySelector('input[name="report-reason"]:checked');
+    if (!selected) {
+        alert('请选择举报原因');
+        return;
+    }
+    const detailEl = document.getElementById('report-detail');
+    const detail = detailEl ? detailEl.value.trim() : '';
+    fetch(`/api/posts/${postId}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: selected.value, detail: detail })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert('举报已提交，感谢您的反馈');
+            ShowOrhidenWindowsCardWithCenterSreen();
+        } else {
+            alert(data.message || '举报失败');
+        }
+    })
+    .catch(() => alert('网络错误'));
 }
 
 function sharePost() {
@@ -2263,6 +2405,37 @@ function sharePost() {
         navigator.clipboard && navigator.clipboard.writeText(window.location.href);
         alert('链接已复制到剪贴板');
     }
+}
+
+function toggleFollowUser(userId) {
+    if (!userId || !UserId) {
+        window.location.href = '/login';
+        return;
+    }
+    fetch(`/api/users/${userId}/follow`, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const btn = document.getElementById('user-follow-btn');
+                if (btn) {
+                    if (data.following) {
+                        btn.classList.add('following');
+                        btn.innerHTML = '<i class="fa fa-check"></i> 已关注';
+                    } else {
+                        btn.classList.remove('following');
+                        btn.innerHTML = '<i class="fa fa-plus"></i> 关注';
+                    }
+                }
+                const followerEl = document.getElementById('user-follower-count');
+                if (followerEl) {
+                    let count = parseInt(followerEl.innerText, 10) || 0;
+                    followerEl.innerText = data.following ? count + 1 : Math.max(count - 1, 0);
+                }
+            } else {
+                alert(data.message || '操作失败');
+            }
+        })
+        .catch(() => alert('网络错误'));
 }
 
 function deletePost(postId) {
