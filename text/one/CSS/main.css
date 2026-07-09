@@ -97,6 +97,14 @@ body.night-mode {
     padding: 0;
     box-sizing: border-box;
     color: var(--color-text-primary);
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 body {
     min-height: 100vh;

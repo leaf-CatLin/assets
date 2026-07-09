@@ -7,6 +7,62 @@ let timeControlEnabled = true
 let currentTheme = 'day'
 let timeCheckInterval = null
 
+function debounce(fn, delay) {
+    let timer = null;
+    return function(...args) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+}
+
+function throttle(fn, limit) {
+    let inThrottle = false;
+    return function(...args) {
+        if (!inThrottle) {
+            fn.apply(this, args);
+            inThrottle = true;
+            setTimeout(() => inThrottle = false, limit);
+        }
+    };
+}
+
+function lazyLoadImages(container) {
+    const root = container || document;
+    const images = root.querySelectorAll('img:not([loading])');
+    images.forEach(img => {
+        if (!img.getAttribute('loading')) {
+            img.setAttribute('loading', 'lazy');
+            img.setAttribute('decoding', 'async');
+        }
+    });
+}
+
+if ('IntersectionObserver' in window) {
+    window.__lazyObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const img = entry.target;
+                const src = img.dataset.src;
+                if (src) {
+                    img.src = src;
+                    img.removeAttribute('data-src');
+                }
+                window.__lazyObserver.unobserve(img);
+            }
+        });
+    }, { rootMargin: '200px' });
+}
+
+function initLazyLoad(container) {
+    const root = container || document;
+    lazyLoadImages(root);
+    if (window.__lazyObserver) {
+        root.querySelectorAll('img[data-src]').forEach(img => {
+            window.__lazyObserver.observe(img);
+        });
+    }
+}
+
 function sanitizeUsernameHtml(name) {
     const div = document.createElement('div');
     div.textContent = name;
@@ -1792,6 +1848,8 @@ function loadForumPosts() {
                 list.insertAdjacentHTML('beforeend', html);
             }
 
+            initLazyLoad(list);
+
             const loadMore = document.getElementById('forum-load-more');
             if (loadMore) {
                 loadMore.style.display = __forumHasMore ? 'flex' : 'none';
@@ -2105,6 +2163,8 @@ function renderPostDetail(post, comments) {
         </div>
     </div>
 </div>`;
+
+    initLazyLoad(container);
 
     const commentInput = document.getElementById('comment-input');
     if (commentInput) {
