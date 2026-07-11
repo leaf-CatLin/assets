@@ -67,14 +67,16 @@ function sanitizeUsernameHtml(name) {
     const div = document.createElement('div');
     div.textContent = name;
     let escaped = div.innerHTML;
-    escaped = escaped.replace(/&lt;p(\s+[^>]*)?&gt;/gi, (match, attrs) => {
+    // 彩蛋转义符号：使用 ⟪p⟫ / ⟪/p⟫ 避免与正常 <p> 文本碰撞
+    // ⟪ = U+27EA, ⟫ = U+27EB
+    escaped = escaped.replace(/⟪p(\s+[^⟫]*)?⟫/gi, (match, attrs) => {
         if (attrs) {
             const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
             return `<p${safeAttrs}>`;
         }
         return '<p>';
     });
-    escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
+    escaped = escaped.replace(/⟪\/p⟫/gi, '</p>');
     return escaped;
 }
 
@@ -389,6 +391,45 @@ if (document.readyState === 'loading') {
     initSettingMenu();
 }
 
+function initMobileMenu() {
+    const toggle = document.getElementById('headerMenuToggle');
+    const menu = document.getElementById('headerMobileMenu');
+    if (!toggle || !menu) return;
+
+    toggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        menu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!menu.contains(e.target) && !toggle.contains(e.target)) {
+            menu.classList.remove('open');
+        }
+    });
+
+    menu.querySelectorAll('.mobile-theme-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const value = this.getAttribute('data-value');
+            if (value === 'day') {
+                setTimeControl(false);
+                setTheme('day');
+            } else if (value === 'night') {
+                setTimeControl(false);
+                setTheme('night');
+            } else if (value === 'default') {
+                setTimeControl(true);
+            }
+            menu.classList.remove('open');
+        });
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMobileMenu);
+} else {
+    initMobileMenu();
+}
+
 
 function UserInfoGet(UserId) {
     // 逻辑暂定
@@ -500,6 +541,24 @@ function initAuthPage() {
             if (e.key === 'Enter') handleRegister();
         });
     }
+
+    const loginName = document.getElementById('loginName');
+    if (loginName) {
+        loginName.addEventListener('input', function() {
+            const val = this.value;
+            const pipeIdx = val.indexOf('|');
+            if (pipeIdx === -1) {
+                showAuthError('loginError', '');
+                return;
+            }
+            const suffix = val.substring(pipeIdx);
+            if (suffix === '|[TIME]') {
+                showAuthError('loginError', '');
+            } else {
+                showAuthError('loginError', '用户名包含非法字符');
+            }
+        });
+    }
 }
 
 function clearAuthErrors() {
@@ -521,6 +580,11 @@ function handleLogin() {
 
     if (!name) {
         showAuthError('loginError', '请输入用户名或邮箱');
+        return;
+    }
+    const pipeIdx = name.indexOf('|');
+    if (pipeIdx !== -1 && name.substring(pipeIdx) !== '|[TIME]') {
+        showAuthError('loginError', '用户名包含非法字符');
         return;
     }
     if (!password) {
@@ -781,7 +845,7 @@ function ShowUserProfileEdit() {
         </div>
         <div class="age-detail-edit-group">
             <label>用户名</label>
-            <input type="text" id="edit-username" value="${u.name || ''}" />
+            <input type="text" id="edit-username" value="${escapeHtml(u.name || '')}" />
         </div>
         <div class="age-detail-edit-group">
             <label>简介</label>
@@ -2147,10 +2211,10 @@ function renderPostDetail(post, comments) {
     }
 
     const deleteBtnHtml = UserId && post.user_id === UserId ?
-        `<button class="post-action-btn post-delete-btn" onclick="deletePost('${post.id}')"><i class="fa fa-trash-o"></i><span>删除</span></button>` : '';
+        `<button class="post-action-btn post-delete-btn" onclick="deletePost('${post.id}')"><i class="fa fa-trash-o"></i><span class="post-action-label">删除</span></button>` : '';
 
     const reportBtnHtml = (!UserId || post.user_id !== UserId) ?
-        `<button class="post-action-btn" onclick="showReportDialog('${post.id}')"><i class="fa fa-flag"></i><span>举报</span></button>` : '';
+        `<button class="post-action-btn" onclick="showReportDialog('${post.id}')"><i class="fa fa-flag"></i><span class="post-action-label">举报</span></button>` : '';
 
     container.innerHTML = `
 <div class="post-detail">
@@ -2191,7 +2255,7 @@ function renderPostDetail(post, comments) {
             </button>
             <button class="post-action-btn ${__postFavorited ? 'favorited' : ''}" id="post-favorite-btn" onclick="togglePostFavorite()">
                 <i class="fa fa-bookmark"></i>
-                <span>收藏</span>
+                <span class="post-action-label">收藏</span>
             </button>
             <button class="post-action-btn" onclick="document.getElementById('comment-input').focus()">
                 <i class="fa fa-comment"></i>
@@ -2199,7 +2263,7 @@ function renderPostDetail(post, comments) {
             </button>
             <button class="post-action-btn" onclick="sharePost()">
                 <i class="fa fa-share-alt"></i>
-                <span>分享</span>
+                <span class="post-action-label">分享</span>
             </button>
             ${reportBtnHtml}
             ${deleteBtnHtml}
@@ -2711,6 +2775,34 @@ function initHomePage() {
     const list = document.getElementById('home-post-list');
     if (!list) return;
     loadHomePosts();
+    loadHomeFavorites();
+}
+
+function loadHomeFavorites() {
+    const section = document.getElementById('home-favorites');
+    const list = document.getElementById('home-favorites-list');
+    if (!section || !list) return;
+    if (!UserId) {
+        section.style.display = 'none';
+        return;
+    }
+    fetch(`/api/users/${UserId}/favorites?page=1&page_size=10`)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success || !data.posts || data.posts.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+            section.style.display = '';
+            let html = '';
+            data.posts.forEach(post => {
+                html += renderPostCard(post);
+            });
+            list.innerHTML = html;
+        })
+        .catch(() => {
+            section.style.display = 'none';
+        });
 }
 
 let __homePostsCache = null;
