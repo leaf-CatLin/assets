@@ -46,7 +46,7 @@
     --color-secondary: #579491;
 }
 
-body.night-mode {
+.night-mode {
     --color-text-primary: #E8EEED;
     --color-text-secondary: #D8E6E4;
     --color-text-tertiary: #84A8B9;
@@ -250,7 +250,7 @@ header{
     height: 20px;
 }
 
-body.night-mode #header #search_Button_ICON {
+.night-mode #header #search_Button_ICON {
     filter: brightness(0) invert(1);
 }
 
@@ -654,7 +654,7 @@ body.night-mode #header #search_Button_ICON {
         width: 18px;
         height: 18px;
     }
-    body.night-mode #header #search_Button_ICON {
+    .night-mode #header #search_Button_ICON {
         filter: brightness(0) invert(1);
     }
     #header h1 {

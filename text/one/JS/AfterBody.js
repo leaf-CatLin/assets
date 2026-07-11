@@ -222,15 +222,14 @@ function DayorNight(){
 }
 
 function applyTheme(theme) {
+    var root = document.documentElement;
     if (theme === 'day') {
-        if (body) {
-            body.classList.remove('night-mode');
-        }
+        if (body) body.classList.remove('night-mode');
+        root.classList.remove('night-mode');
         currentTheme = 'day';
     } else {
-        if (body) {
-            body.classList.add('night-mode');
-        }
+        if (body) body.classList.add('night-mode');
+        root.classList.add('night-mode');
         currentTheme = 'night';
     }
 }
