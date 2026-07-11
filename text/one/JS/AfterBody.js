@@ -67,17 +67,20 @@ function sanitizeUsernameHtml(name) {
     const div = document.createElement('div');
     div.textContent = name;
     let escaped = div.innerHTML;
-    // 彩蛋转义符号：使用 ⟪p⟫ / ⟪/p⟫ 避免与正常 <p> 文本碰撞
-    // ⟪ = U+27EA, ⟫ = U+27EB
-    escaped = escaped.replace(/⟪p(\s+[^⟫]*)?⟫/gi, (match, attrs) => {
+    // 彩蛋：放行 <p> 标签（textContent 已将 <> 转义为 &lt; &gt;）
+    escaped = escaped.replace(/&lt;p(\s+[^&]*)?&gt;/gi, (match, attrs) => {
         if (attrs) {
             const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
             return `<p${safeAttrs}>`;
         }
         return '<p>';
     });
-    escaped = escaped.replace(/⟪\/p⟫/gi, '</p>');
+    escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
     return escaped;
+}
+
+function stripEasterEgg(name) {
+    return name.replace(/<p[^>]*>/gi, '').replace(/<\/p>/gi, '');
 }
 
 function getUserPrefixBadge(userId) {
@@ -542,21 +545,10 @@ function initAuthPage() {
         });
     }
 
-    const loginName = document.getElementById('loginName');
-    if (loginName) {
-        loginName.addEventListener('input', function() {
-            const val = this.value;
-            const pipeIdx = val.indexOf('|');
-            if (pipeIdx === -1) {
-                showAuthError('loginError', '');
-                return;
-            }
-            const suffix = val.substring(pipeIdx);
-            if (suffix === '|[TIME]') {
-                showAuthError('loginError', '');
-            } else {
-                showAuthError('loginError', '用户名包含非法字符');
-            }
+    const loginNameEl = document.getElementById('loginName');
+    if (loginNameEl) {
+        loginNameEl.addEventListener('input', function() {
+            showAuthError('loginError', '');
         });
     }
 }
@@ -580,11 +572,6 @@ function handleLogin() {
 
     if (!name) {
         showAuthError('loginError', '请输入用户名或邮箱');
-        return;
-    }
-    const pipeIdx = name.indexOf('|');
-    if (pipeIdx !== -1 && name.substring(pipeIdx) !== '|[TIME]') {
-        showAuthError('loginError', '用户名包含非法字符');
         return;
     }
     if (!password) {
@@ -616,8 +603,8 @@ function handleRegister() {
     const password = document.getElementById('regPassword').value;
     const confirmPassword = document.getElementById('regConfirmPassword').value;
 
-    if (name.length < 2 || name.length > 20) {
-        showAuthError('registerError', '用户名需要2-20个字符');
+    if (stripEasterEgg(name).length < 2 || stripEasterEgg(name).length > 20) {
+        showAuthError('registerError', '用户名需要2-20个字符（不含彩蛋）');
         return;
     }
     if (!email || !email.includes('@')) {
@@ -932,6 +919,13 @@ function SaveUserProfileEdit() {
     const hasName = !!nameVal && nameVal !== (__profileCurrentUser ? __profileCurrentUser.name : '');
     const hasIntro = introVal !== (__profileCurrentUser ? (__profileCurrentUser.intro || '') : '');
     const hasAvatar = !!avatarVal && avatarVal !== (__profileCurrentUser ? (__profileCurrentUser.avatar || '') : '');
+    if (hasName) {
+        const nameNoEgg = stripEasterEgg(nameVal);
+        if (nameNoEgg.length < 2 || nameNoEgg.length > 20) {
+            alert('用户名需要2-20个字符（不含彩蛋）');
+            return;
+        }
+    }
     if (!hasGender && !hasAge && !hasName && !hasIntro && !hasAvatar) {
         alert('未修改任何内容');
         return;
