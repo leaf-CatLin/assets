@@ -1973,6 +1973,9 @@ let __searchCurrentPage = 1;
 let __searchKeyword = '';
 let __searchLoading = false;
 let __searchHasMore = true;
+let __searchCurrentTab = 'posts';
+let __searchUsers = [];
+let __searchPosts = [];
 
 function initSearchPage() {
     const list = document.getElementById('search-post-list');
@@ -1996,9 +1999,33 @@ function initSearchPage() {
     loadSearchResults();
 }
 
+function switchSearchTab(tab) {
+    __searchCurrentTab = tab;
+    const tabs = document.querySelectorAll('.search-tab');
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+
+    const postList = document.getElementById('search-post-list');
+    const userList = document.getElementById('search-user-list');
+    const loadMore = document.getElementById('search-load-more');
+
+    if (tab === 'posts') {
+        postList.style.display = 'block';
+        userList.style.display = 'none';
+        if (__searchPosts.length === 0 && !__searchLoading) {
+            postList.innerHTML = '<div class="forum-empty">没有找到相关帖子</div>';
+        }
+        loadMore.style.display = __searchPosts.length > 0 && __searchHasMore ? 'flex' : 'none';
+    } else {
+        postList.style.display = 'none';
+        userList.style.display = 'block';
+        renderUserResults(__searchUsers);
+        loadMore.style.display = 'none';
+    }
+}
+
 function loadSearchResults() {
-    const list = document.getElementById('search-post-list');
-    if (!list || __searchLoading || !__searchHasMore) return;
+    const postList = document.getElementById('search-post-list');
+    if (!postList || __searchLoading || !__searchHasMore) return;
     __searchLoading = true;
 
     let url = `/api/search?k=${encodeURIComponent(__searchKeyword)}&page=${__searchCurrentPage}&page_size=20`;
@@ -2006,47 +2033,105 @@ function loadSearchResults() {
     fetch(url)
         .then(res => res.json())
         .then(data => {
-            if (!data.success || !data.posts) {
-                list.innerHTML = '<div class="forum-empty">搜索失败</div>';
+            if (!data.success) {
+                postList.innerHTML = '<div class="forum-empty">搜索失败</div>';
                 return;
             }
-            const posts = data.posts;
+            const posts = data.posts || [];
+            const users = data.users || [];
             const isFirstPage = __searchCurrentPage === 1;
 
-            if (posts.length === 0 && isFirstPage) {
-                list.innerHTML = '<div class="forum-empty">没有找到相关帖子</div>';
-                __searchHasMore = false;
-                return;
-            }
-
-            if (posts.length < 20) {
-                __searchHasMore = false;
-            }
-
-            let html = '';
-            posts.forEach(post => {
-                html += renderPostCard(post);
-            });
-
             if (isFirstPage) {
-                list.innerHTML = html;
+                __searchPosts = posts;
+                __searchUsers = users;
             } else {
-                list.insertAdjacentHTML('beforeend', html);
+                __searchPosts = __searchPosts.concat(posts);
+                __searchUsers = __searchUsers.concat(users);
+            }
+
+            if (posts.length === 0 && isFirstPage) {
+                postList.innerHTML = '<div class="forum-empty">没有找到相关帖子</div>';
+                __searchHasMore = false;
+            } else {
+                if (posts.length < 20) {
+                    __searchHasMore = false;
+                }
+
+                let html = '';
+                posts.forEach(post => {
+                    html += renderPostCard(post);
+                });
+
+                if (isFirstPage) {
+                    postList.innerHTML = html;
+                } else {
+                    postList.insertAdjacentHTML('beforeend', html);
+                }
+            }
+
+            if (__searchCurrentTab === 'users') {
+                renderUserResults(__searchUsers);
             }
 
             const loadMore = document.getElementById('search-load-more');
             if (loadMore) {
-                loadMore.style.display = __searchHasMore ? 'flex' : 'none';
+                loadMore.style.display = __searchCurrentTab === 'posts' && __searchHasMore ? 'flex' : 'none';
             }
         })
         .catch(() => {
             if (__searchCurrentPage === 1) {
-                list.innerHTML = '<div class="forum-empty">搜索失败</div>';
+                postList.innerHTML = '<div class="forum-empty">搜索失败</div>';
             }
         })
         .finally(() => {
             __searchLoading = false;
         });
+}
+
+function renderUserResults(users) {
+    const userList = document.getElementById('search-user-list');
+    if (!userList) return;
+
+    if (users.length === 0) {
+        userList.innerHTML = '<div class="forum-empty">没有找到相关用户</div>';
+        return;
+    }
+
+    let html = '';
+    users.forEach(user => {
+        const avatar = user.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + user.id;
+        const vipIcon = user.vip !== '0' 
+            ? '<img src="https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-26/vipnew_hover.svg" class="prefix-badge-svg" style="width:22px;height:22px;">'
+            : '<img src="https://op-kdocs.wpscdn.cn/odimg/web/2024-03-26-12-22/vipnormal_gray.svg" class="prefix-badge-svg" style="width:22px;height:22px;">';
+        
+        let prefixBadge = '';
+        if (user.prefix) {
+            const p = user.prefix;
+            let badgeColor = '';
+            if (p.startsWith('HG') && p !== 'HG00000000000000000000') badgeColor = '#3b82f6';
+            else if (p.startsWith('HG00000000000000000000')) badgeColor = '#6366f1';
+            else if (p === 'YJ') badgeColor = '#f59e0b';
+            
+            if (badgeColor) {
+                prefixBadge = `<div class="prefix-badge" style="background:${badgeColor};"><span>${p}</span></div>`;
+            }
+        }
+
+        html += `
+            <div class="search-user-item" onclick="window.location.href='/user/${user.id}'">
+                <div class="search-user-avatar-wrapper">
+                    <img src="${avatar}" class="search-user-avatar">
+                    ${vipIcon}
+                    ${prefixBadge}
+                </div>
+                <div class="search-user-info">
+                    <div class="search-user-name" style="white-space:nowrap;">${sanitizeUsernameHtml(user.name)}</div>
+                    <div class="search-user-time">注册于 ${user.created_at ? formatTime(user.created_at) : '未知'}</div>
+                </div>
+            </div>
+        `;
+    });
+    userList.innerHTML = html;
 }
 
 function loadMoreSearchResults() {
@@ -2421,7 +2506,7 @@ function showReportDialog(postId) {
         <div class="report-reason-list">${reasonHtml}</div>
         <textarea class="report-detail-input" id="report-detail" placeholder="补充说明（可选，最多500字）" maxlength="500"></textarea>
         <div class="report-actions">
-            <button class="report-cancel" onclick="ShowOrhidenWindowsCardWithCenterSreen()">取消</button>
+            <button class="report-cancel" onclick="ShowOrhidenWindowsCardWithCenterSreen(0)">取消</button>
             <button class="report-submit" onclick="submitReport('${postId}')">提交举报</button>
         </div>
     `);

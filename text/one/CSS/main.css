@@ -98,6 +98,27 @@
     box-sizing: border-box;
     color: var(--color-text-primary);
     -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-text-tertiary) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--color-text-tertiary);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-secondary);
+}
 }
 
 html {
@@ -3139,6 +3160,89 @@ input {
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.forum-user-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.search-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 16px;
+}
+
+.search-tab {
+    padding: 8px 24px;
+    background: var(--color-bg-icon);
+    border: none;
+    border-radius: 20px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.search-tab:hover {
+    background: var(--color-bg-icon-hover);
+}
+
+.search-tab.active {
+    background: var(--color-primary);
+    color: #fff;
+}
+
+.search-user-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-card);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.search-user-item:hover {
+    background: var(--color-bg-item-hover);
+    transform: translateX(4px);
+}
+
+.search-user-avatar-wrapper {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+}
+
+.search-user-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    overflow: hidden !important;
+}
+
+.search-user-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.search-user-name {
+    font-size: 16px;
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.search-user-time {
+    font-size: 13px;
+    color: var(--color-text-tertiary);
 }
 
 .forum-loading, .forum-empty {
