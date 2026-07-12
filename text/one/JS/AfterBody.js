@@ -112,48 +112,7 @@ function getCookie(name) {
 let UserId = getCookie("user_id")
 
 function loadGetHtml() {
-    let baseUrl = window.location.href;
-    if (baseUrl.endsWith('/')) {
-        baseUrl = baseUrl.slice(0, -1);
-    }
-    if (baseUrl.endsWith('/#')) {
-        baseUrl = baseUrl.slice(0, -2);
-    }
-    const queryIndex = baseUrl.indexOf('?');
-    let targetUrl;
-    if (queryIndex !== -1) {
-        const path = baseUrl.substring(0, queryIndex);
-        const query = baseUrl.substring(queryIndex);
-        targetUrl = path + '/GET' + query;
-    } else {
-        targetUrl = baseUrl + '/GET';
-    }
-    return fetch(targetUrl)
-        .then(res => res.text())
-        .then(html => {
-            const uiContainer = document.getElementById('ui');
-            if (!uiContainer) return;
-            uiContainer.innerHTML = '';
-            const temp = document.createElement('div');
-            temp.innerHTML = html;
-
-            const headerInUi = temp.querySelector('#header');
-            if (headerInUi) headerInUi.remove();
-            const footerInUi = temp.querySelector('#footer');
-            if (footerInUi) footerInUi.remove();
-            const uiInUi = temp.querySelector('#ui');
-            if (uiInUi) uiInUi.remove();
-            const scriptsInUi = temp.querySelectorAll('script');
-            scriptsInUi.forEach(s => s.remove());
-
-            const arr = Array.from(temp.childNodes);
-            arr.forEach(node => {
-                uiContainer.appendChild(node);
-            });
-        })
-        .catch(err => {
-            console.error('加载GET页面失败：', err);
-        });
+    return Promise.resolve();
 }
 
 function loadUserInfo() {
@@ -548,6 +507,19 @@ function initAuthPage() {
     if (loginNameEl) {
         loginNameEl.addEventListener('input', function() {
             showAuthError('loginError', '');
+        });
+    }
+
+    const regNameEl = document.getElementById('regName');
+    if (regNameEl) {
+        regNameEl.addEventListener('input', function() {
+            const name = this.value.trim();
+            const nameNoEgg = stripEasterEgg(name);
+            if (name && (nameNoEgg.length < 2 || nameNoEgg.length > 20)) {
+                showAuthError('registerError', '用户名需要2-20个字符（不含彩蛋）');
+            } else {
+                showAuthError('registerError', '');
+            }
         });
     }
 }
