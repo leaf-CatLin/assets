@@ -813,7 +813,7 @@ function ShowUserProfileEdit() {
         <div class="age-detail-edit-group">
             <label>头像</label>
             <div class="avatar-edit-panel" id="avatar-url-panel">
-                <input type="text" id="edit-avatar" value="${escapeHtml(u.avatar || '')}" placeholder="输入头像图片URL" />
+                <input type="text" id="edit-avatar" placeholder="输入头像图片URL" />
                 <div class="avatar-switch-row">
                     <span class="avatar-switch-text">或</span>
                     <button type="button" class="avatar-switch-btn" onclick="__switchAvatarTab('upload')"><i class="fa fa-upload"></i> 上传本地图片</button>
@@ -837,11 +837,11 @@ function ShowUserProfileEdit() {
         </div>
         <div class="age-detail-edit-group">
             <label>用户名</label>
-            <input type="text" id="edit-username" value="${escapeHtml(u.name || '')}" />
+            <input type="text" id="edit-username" />
         </div>
         <div class="age-detail-edit-group">
             <label>简介</label>
-            <textarea id="edit-intro" rows="3" placeholder="这个人很懒，什么都没留下~">${escapeHtml(u.intro || '')}</textarea>
+            <textarea id="edit-intro" rows="3" placeholder="这个人很懒，什么都没留下~"></textarea>
         </div>
         <div class="age-detail-edit-group">
             <label>性别</label>
@@ -870,6 +870,12 @@ function ShowUserProfileEdit() {
             <button class="age-detail-save" onclick="SaveUserProfileEdit()">保存</button>
         </div>
     `);
+    const nameInput = document.getElementById('edit-username');
+    if (nameInput) nameInput.value = u.name || '';
+    const introInput = document.getElementById('edit-intro');
+    if (introInput) introInput.value = u.intro || '';
+    const avatarInput = document.getElementById('edit-avatar');
+    if (avatarInput) avatarInput.value = u.avatar || '';
 }
 
 let __avatarUploadedUrl = null;
