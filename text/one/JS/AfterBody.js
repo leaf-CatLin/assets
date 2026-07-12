@@ -751,6 +751,19 @@ function __profileDetailStyles() {
             .birthday-picker .bp-month,.birthday-picker .bp-day{width:56px;height:36px;text-align:center;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:6px;background:var(--color-bg-card,#fff);color:var(--color-text-primary,#1f2937);font-size:14px;outline:none;-moz-appearance:textfield;appearance:textfield;}
             .birthday-picker .bp-month::-webkit-inner-spin-button,.birthday-picker .bp-month::-webkit-outer-spin-button,.birthday-picker .bp-day::-webkit-inner-spin-button,.birthday-picker .bp-day::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
             .bp-year-anim{transition:transform 0.18s cubic-bezier(.4,0,.2,1),opacity 0.18s cubic-bezier(.4,0,.2,1);}
+            .avatar-switch-row{display:flex;align-items:center;gap:8px;margin-top:8px;}
+            .avatar-switch-text{font-size:12px;color:var(--color-text-tertiary,#9ca3af);}
+            .avatar-switch-btn{padding:4px 10px;font-size:12px;color:var(--color-text-tertiary,#9ca3af);background:transparent;border:1px solid var(--color-border-divider,#e5e7eb);border-radius:4px;cursor:pointer;transition:all 0.2s;font-family:inherit;display:inline-flex;align-items:center;gap:4px;}
+            .avatar-switch-btn:hover{color:var(--color-text-secondary,#6b7280);border-color:var(--color-text-tertiary,#9ca3af);background:var(--color-bg-item-hover,rgba(0,0,0,0.03));}
+            .avatar-upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px;border:1px dashed var(--color-border-divider,#e5e7eb);border-radius:6px;cursor:pointer;transition:all 0.2s;background:var(--color-bg-card,#fff);}
+            .avatar-upload-area:hover{border-color:var(--color-text-tertiary,#9ca3af);}
+            .avatar-upload-area i{font-size:24px;color:var(--color-text-tertiary,#9ca3af);}
+            .avatar-upload-area span{font-size:13px;color:var(--color-text-secondary,#6b7280);}
+            .avatar-upload-hint{font-size:11px !important;color:var(--color-text-tertiary,#9ca3af) !important;}
+            .avatar-upload-preview{position:relative;display:flex;justify-content:center;margin:8px 0;}
+            .avatar-upload-preview img{width:80px;height:80px;border-radius:50% !important;object-fit:cover !important;overflow:hidden !important;border:1px solid var(--color-border-divider,#e5e7eb);}
+            .avatar-upload-cancel{position:absolute;top:-2px;right:calc(50% - 44px);width:20px;height:20px;border-radius:50%;border:none;background:var(--color-text-tertiary,#9ca3af);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;transition:opacity 0.2s;}
+            .avatar-upload-cancel:hover{opacity:0.8;}
         </style>
     `;
 }
@@ -798,8 +811,29 @@ function ShowUserProfileEdit() {
         ${__profileDetailStyles()}
         <h3><i class="fa fa-pencil"></i> 编辑信息</h3>
         <div class="age-detail-edit-group">
-            <label>头像URL</label>
-            <input type="text" id="edit-avatar" value="${escapeHtml(u.avatar || '')}" placeholder="输入头像图片URL" />
+            <label>头像</label>
+            <div class="avatar-edit-panel" id="avatar-url-panel">
+                <input type="text" id="edit-avatar" value="${escapeHtml(u.avatar || '')}" placeholder="输入头像图片URL" />
+                <div class="avatar-switch-row">
+                    <span class="avatar-switch-text">或</span>
+                    <button type="button" class="avatar-switch-btn" onclick="__switchAvatarTab('upload')"><i class="fa fa-upload"></i> 上传本地图片</button>
+                </div>
+            </div>
+            <div class="avatar-edit-panel" id="avatar-upload-panel" style="display:none;">
+                <div class="avatar-upload-area" id="avatar-upload-area" onclick="document.getElementById('avatar-file-input').click()">
+                    <i class="fa fa-cloud-upload"></i>
+                    <span>点击选择图片</span>
+                    <span class="avatar-upload-hint">支持 JPG/PNG/WebP，将压缩为400x400</span>
+                </div>
+                <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" onchange="__handleAvatarUpload(this)" />
+                <div class="avatar-upload-preview" id="avatar-upload-preview" style="display:none;">
+                    <img id="avatar-upload-preview-img" src="" alt="预览" />
+                    <button class="avatar-upload-cancel" onclick="__cancelAvatarUpload()"><i class="fa fa-times"></i></button>
+                </div>
+                <div class="avatar-switch-row">
+                    <button type="button" class="avatar-switch-btn" onclick="__switchAvatarTab('url')"><i class="fa fa-link"></i> 使用URL</button>
+                </div>
+            </div>
         </div>
         <div class="age-detail-edit-group">
             <label>用户名</label>
@@ -836,6 +870,83 @@ function ShowUserProfileEdit() {
             <button class="age-detail-save" onclick="SaveUserProfileEdit()">保存</button>
         </div>
     `);
+}
+
+let __avatarUploadedUrl = null;
+
+function __switchAvatarTab(tab) {
+    document.querySelectorAll('.avatar-edit-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    document.getElementById('avatar-url-panel').style.display = tab === 'url' ? 'block' : 'none';
+    document.getElementById('avatar-upload-panel').style.display = tab === 'upload' ? 'block' : 'none';
+}
+
+function __handleAvatarUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+        alert('图片大小不能超过10MB');
+        input.value = '';
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const preview = document.getElementById('avatar-upload-preview');
+        const previewImg = document.getElementById('avatar-upload-preview-img');
+        const uploadArea = document.getElementById('avatar-upload-area');
+        previewImg.src = e.target.result;
+        preview.style.display = 'flex';
+        uploadArea.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+    __uploadAvatarFile(file);
+}
+
+function __uploadAvatarFile(file) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const uploadArea = document.getElementById('avatar-upload-area');
+    if (uploadArea) {
+        uploadArea.innerHTML = '<i class="fa fa-spinner fa-spin"></i><span>上传中...</span>';
+        uploadArea.style.display = 'flex';
+    }
+    document.getElementById('avatar-upload-preview').style.display = 'none';
+    fetch('/api/user/avatar/upload', {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success && data.avatar) {
+            __avatarUploadedUrl = data.avatar;
+            const preview = document.getElementById('avatar-upload-preview');
+            const previewImg = document.getElementById('avatar-upload-preview-img');
+            previewImg.src = data.avatar;
+            preview.style.display = 'flex';
+            if (uploadArea) uploadArea.style.display = 'none';
+            const urlInput = document.getElementById('edit-avatar');
+            if (urlInput) urlInput.value = data.avatar;
+        } else {
+            alert(data.message || '上传失败');
+            __cancelAvatarUpload();
+        }
+    })
+    .catch(() => {
+        alert('网络错误，上传失败');
+        __cancelAvatarUpload();
+    });
+}
+
+function __cancelAvatarUpload() {
+    __avatarUploadedUrl = null;
+    const input = document.getElementById('avatar-file-input');
+    if (input) input.value = '';
+    const preview = document.getElementById('avatar-upload-preview');
+    const uploadArea = document.getElementById('avatar-upload-area');
+    if (preview) preview.style.display = 'none';
+    if (uploadArea) {
+        uploadArea.style.display = 'flex';
+        uploadArea.innerHTML = '<i class="fa fa-cloud-upload"></i><span>点击选择图片</span><span class="avatar-upload-hint">支持 JPG/PNG/WebP，将压缩为400x400</span>';
+    }
 }
 
 let __editSelectedGender = null;
