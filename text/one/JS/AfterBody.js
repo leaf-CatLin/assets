@@ -876,6 +876,15 @@ function ShowUserProfileEdit() {
     if (introInput) introInput.value = u.intro || '';
     const avatarInput = document.getElementById('edit-avatar');
     if (avatarInput) avatarInput.value = u.avatar || '';
+    const bpYearInput = document.getElementById('bp-year');
+    if (bpYearInput) {
+        bpYearInput.addEventListener('blur', function() {
+            const val = this.value.trim();
+            if (/^\d{3}$/.test(val)) {
+                this.value = '0' + val;
+            }
+        });
+    }
 }
 
 let __avatarUploadedUrl = null;
