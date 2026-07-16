@@ -2218,7 +2218,7 @@ function renderUserResults(users) {
         html += `
             <div class="search-user-item" onclick="window.location.href='/user/${user.id}'">
                 <div class="search-user-avatar-wrapper">
-                    <img src="${avatar}" class="search-user-avatar">
+                    <img src="${avatar}" class="search-user-avatar" loading="lazy">
                     ${vipIcon}
                     ${prefixBadge}
                 </div>
@@ -2261,7 +2261,7 @@ function renderPostCard(post) {
 <a class="post-card" href="/post/${escapeHtml(post.id)}">
     <div class="post-card-left">
         <div class="post-card-avatar">
-            <img src="${escapeHtml(post.user_avatar || '')}" alt="" />
+            <img src="${escapeHtml(post.user_avatar || '')}" alt="" loading="lazy" />
         </div>
     </div>
     <div class="post-card-body">
@@ -2408,7 +2408,7 @@ function renderPostDetail(post, comments) {
 
         <div class="post-author-row">
             <a href="/users/${escapeHtml(post.user_id)}" class="post-author-avatar">
-                <img src="${escapeHtml(post.user_avatar || '')}" alt="" />
+                <img src="${escapeHtml(post.user_avatar || '')}" alt="" loading="lazy" />
             </a>
             <div class="post-author-info">
                 <a href="/users/${escapeHtml(post.user_id)}" class="post-author-name Username">${sanitizeUsernameHtml(post.user_name || '匿名')}${getUserPrefixBadge(post.user_id)}</a>
@@ -2743,7 +2743,7 @@ function renderComment(c, parentMap, isReply = false) {
     return `
 <div class="comment-item ${isReply ? 'comment-item-reply' : ''}" data-comment-id="${c.id || ''}">
     <a href="/users/${escapeHtml(c.user_id)}" class="comment-avatar">
-        <img src="${escapeHtml(c.user_avatar || '')}" alt="" />
+        <img src="${escapeHtml(c.user_avatar || '')}" alt="" loading="lazy" />
     </a>
     <div class="comment-body">
         <div class="comment-header">
