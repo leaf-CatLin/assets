@@ -2935,7 +2935,11 @@ function switchPostEditorTab(tab) {
         previewTab.classList.add('active');
         editor.style.display = 'none';
         preview.style.display = '';
-        preview.innerHTML = editor.innerHTML.replace(/\n/g, '<br>') || '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
+        let previewContent = editor.innerHTML;
+        previewContent = previewContent.replace(/<div>/gi, '<br>');
+        previewContent = previewContent.replace(/<\/div>/gi, '');
+        previewContent = previewContent.replace(/\n/g, '<br>');
+        preview.innerHTML = previewContent || '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
     }
 }
 
@@ -2950,6 +2954,8 @@ function submitPost() {
 
     const title = titleInput.value.trim();
     let content = editor.innerHTML.trim();
+    content = content.replace(/<div>/gi, '<br>');
+    content = content.replace(/<\/div>/gi, '');
     content = content.replace(/\n/g, '<br>');
 
     if (!title) { alert('请输入标题'); return; }
