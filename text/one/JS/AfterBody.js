@@ -2287,7 +2287,7 @@ function renderPostCard(post) {
             <span class="post-card-time">${timeStr}</span>
         </div>
         <h3 class="post-card-title">${escapeHtml(post.title)}</h3>
-        <p class="post-card-summary">${escapeHtml(summary)}${summary.length >= 100 ? '...' : ''}</p>
+        <p class="post-card-summary">${summary}${summary.length >= 100 ? '...' : ''}</p>
         <div class="post-card-footer">
             <span class="post-card-stats">
                 <i class="fa fa-eye"></i> ${post.views || 0}
@@ -2767,7 +2767,7 @@ function renderComment(c, parentMap, isReply = false) {
             <span class="comment-time">${timeStr}</span>
         </div>
         ${replyHtml}
-        <div class="comment-text">${escapeHtml(c.content || '')}</div>
+        <div class="comment-text">${c.content || ''}</div>
         <div class="comment-footer">
             <span class="comment-like">
                 <i class="fa fa-thumbs-o-up"></i> ${c.likes || 0}
