@@ -582,8 +582,12 @@ function handleRegister() {
         showAuthError('registerError', '请输入有效的邮箱');
         return;
     }
-    if (password.length < 6) {
-        showAuthError('registerError', '密码至少6位');
+    if (password.length < 8) {
+        showAuthError('registerError', '密码至少8位');
+        return;
+    }
+    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        showAuthError('registerError', '密码需包含字母和数字');
         return;
     }
     if (password !== confirmPassword) {
