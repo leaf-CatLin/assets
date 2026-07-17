@@ -4194,6 +4194,11 @@ input {
     color: var(--color-text-accent);
 }
 
+.editor-tool.active {
+    background: var(--color-primary);
+    color: #fff;
+}
+
 .editor-sep {
     width: 1px;
     background: var(--color-border-divider);
@@ -4261,6 +4266,27 @@ input {
     color: var(--color-text-primary);
     font-size: 15px;
     line-height: 1.7;
+}
+
+.form-editor-source {
+    display: none;
+    width: 100%;
+    min-height: 300px;
+    padding: 14px 16px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-card);
+    border-radius: 0 0 10px 10px;
+    color: var(--color-text-primary);
+    font-size: 14px;
+    line-height: 1.7;
+    font-family: monospace;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.form-editor-source:focus {
+    border-color: var(--color-border-focus);
 }
 
 .form-editor:focus {

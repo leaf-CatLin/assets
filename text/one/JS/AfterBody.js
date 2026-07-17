@@ -2917,10 +2917,34 @@ function insertFormat(type) {
     }
 }
 
+let _htmlSourceMode = false;
+
+function toggleHtmlSourceMode() {
+    const editor = document.getElementById('post-content-editor');
+    const source = document.getElementById('post-content-source');
+    const btn = document.getElementById('editor-html-mode-btn');
+    if (!editor || !source) return;
+
+    _htmlSourceMode = !_htmlSourceMode;
+
+    if (_htmlSourceMode) {
+        source.value = editor.innerHTML;
+        editor.style.display = 'none';
+        source.style.display = '';
+        if (btn) btn.classList.add('active');
+    } else {
+        editor.innerHTML = source.value;
+        source.style.display = 'none';
+        editor.style.display = '';
+        if (btn) btn.classList.remove('active');
+    }
+}
+
 function switchPostEditorTab(tab) {
     const editTab = document.getElementById('tab-edit');
     const previewTab = document.getElementById('tab-preview');
     const editor = document.getElementById('post-content-editor');
+    const source = document.getElementById('post-content-source');
     const preview = document.getElementById('post-content-preview');
 
     if (!editTab || !previewTab || !editor || !preview) return;
@@ -2928,14 +2952,20 @@ function switchPostEditorTab(tab) {
     if (tab === 'edit') {
         editTab.classList.add('active');
         previewTab.classList.remove('active');
-        editor.style.display = '';
         preview.style.display = 'none';
+        if (_htmlSourceMode && source) {
+            source.style.display = '';
+        } else {
+            editor.style.display = '';
+        }
     } else if (tab === 'preview') {
         editTab.classList.remove('active');
         previewTab.classList.add('active');
         editor.style.display = 'none';
+        if (source) source.style.display = 'none';
         preview.style.display = '';
-        let previewContent = editor.innerHTML;
+
+        let previewContent = _htmlSourceMode && source ? source.value : editor.innerHTML;
         previewContent = previewContent.replace(/<div>/gi, '<br>');
         previewContent = previewContent.replace(/<\/div>/gi, '');
         previewContent = previewContent.replace(/\n/g, '<br>');
@@ -2953,7 +2983,8 @@ function submitPost() {
     if (!titleInput || !editor) return;
 
     const title = titleInput.value.trim();
-    let content = editor.innerHTML.trim();
+    const source = document.getElementById('post-content-source');
+    let content = (_htmlSourceMode && source) ? source.value.trim() : editor.innerHTML.trim();
     content = content.replace(/<div>/gi, '<br>');
     content = content.replace(/<\/div>/gi, '');
     content = content.replace(/\n/g, '<br>');
