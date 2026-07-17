@@ -735,11 +735,27 @@ const Live2DLPK = (function () {
                         model.on('hit', (hitAreas) => {
                             console.log('Hit areas:', hitAreas);
                             hitAreas.forEach(area => {
-                                const motionName = 'tap_' + area.toLowerCase();
-                                try {
-                                    model.motion(motionName);
-                                } catch (e) {
-                                    console.log('Motion not found:', motionName);
+                                const lowerArea = area.toLowerCase();
+                                const motionCandidates = [
+                                    'tap_' + lowerArea,
+                                    'Tap_' + area,
+                                    area,
+                                    lowerArea,
+                                    'tap' + area.toLowerCase(),
+                                ];
+                                let played = false;
+                                for (let i = 0; i < motionCandidates.length; i++) {
+                                    try {
+                                        model.motion(motionCandidates[i]);
+                                        played = true;
+                                        console.log('Played motion:', motionCandidates[i]);
+                                        break;
+                                    } catch (e) {
+                                        // 尝试下一个
+                                    }
+                                }
+                                if (!played) {
+                                    console.log('No motion found for area:', area, 'tried:', motionCandidates);
                                 }
                             });
                         });

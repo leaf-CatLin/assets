@@ -3076,6 +3076,14 @@ loadUserInfo().then(() => {
 });
 
 let __live2dInstance = null;
+const __live2dMotionList = ['待机', '嘿咻', '惊醒', '起跳', '铁片'];
+const __live2dMotionAliases = {
+    '待机': ['Idle', 'idle', '待机', 'standby'],
+    '嘿咻': ['Tap', 'tap', 'TapBody', 'tap_body', 'tap_body', '嘿咻', 'pat'],
+    '惊醒': ['surprise', 'Surprise', '惊醒', 'shock', 'shocked'],
+    '起跳': ['jump', 'Jump', '起跳', 'hop'],
+    '铁片': ['iron', 'Iron', '铁片', 'shield', 'defense'],
+};
 
 function updateLive2DProgress(text, percent) {
     const fillEl = document.getElementById('live2d-progress-fill');
@@ -3084,6 +3092,21 @@ function updateLive2DProgress(text, percent) {
     if (fillEl) fillEl.style.width = percent + '%';
     if (textEl) textEl.textContent = text;
     if (percentEl) percentEl.textContent = percent + '%';
+}
+
+function playLive2DMotion(motionName) {
+    if (!__live2dInstance) return false;
+    const aliases = __live2dMotionAliases[motionName] || [motionName];
+    for (let i = 0; i < aliases.length; i++) {
+        try {
+            __live2dInstance.motion(aliases[i]);
+            return true;
+        } catch (e) {
+            // 尝试下一个别名
+        }
+    }
+    console.log('Motion not found, tried:', aliases);
+    return false;
 }
 
 function initLive2DPage() {
@@ -3106,6 +3129,20 @@ function initLive2DPage() {
         });
     }
 
+    function bindMotionButtons() {
+        const buttons = document.querySelectorAll('.live2d-btn[data-motion]');
+        buttons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const motion = this.getAttribute('data-motion');
+                const ok = playLive2DMotion(motion);
+                if (!ok) {
+                    this.classList.add('shake');
+                    setTimeout(() => this.classList.remove('shake'), 300);
+                }
+            });
+        });
+    }
+
     function loadLive2DModel() {
         updateLive2DProgress('加载依赖库...', 0);
         loadLive2DLPK().then(() => {
@@ -3113,6 +3150,48 @@ function initLive2DPage() {
                 onProgress: updateLive2DProgress
             }).then(instance => {
                 __live2dInstance = instance;
+
+                let motionGroups = [];
+                try {
+                    if (instance.internalModel && instance.internalModel.motionManager) {
+                        const defs = instance.internalModel.motionManager.definitions;
+                        motionGroups = Object.keys(defs || {});
+                    }
+                } catch (e) {}
+                try {
+                    if (instance.motionManager && instance.motionManager.group) {
+                        const groups = instance.motionManager.group;
+                        motionGroups = Object.keys(groups || {});
+                    }
+                } catch (e) {}
+                try {
+                    if (instance._motions) {
+                        motionGroups = Object.keys(instance._motions || {});
+                    }
+                } catch (e) {}
+                console.log('Live2D 可用动作组:', motionGroups);
+
+                if (instance.on) {
+                    let hasHitMotion = false;
+                    instance.on('hit', (hitAreas) => {
+                        hasHitMotion = true;
+                        console.log('Hit areas:', hitAreas);
+                    });
+                    setTimeout(() => {
+                        if (!hasHitMotion) {
+                            const canvas = wrapper.querySelector('canvas');
+                            if (canvas) {
+                                canvas.addEventListener('click', () => {
+                                    const randomMotion = __live2dMotionList[Math.floor(Math.random() * __live2dMotionList.length)];
+                                    playLive2DMotion(randomMotion);
+                                });
+                            }
+                        }
+                    }, 2000);
+                }
+
+                bindMotionButtons();
+
                 setTimeout(() => {
                     const loadingEl = document.getElementById('live2d-loading');
                     if (loadingEl) loadingEl.style.display = 'none';
