@@ -1395,6 +1395,22 @@ window.addEventListener('beforeunload', () => {
     observer.disconnect();
 });
 
+// Live2D 入口卡片：随机选择一个动作 GIF 展示
+(function() {
+    const gifs = ['待机', '嘿咻', '惊醒', '起跳', '铁片'];
+    function pickRandomLive2DGif() {
+        const img = document.getElementById('live2d-card-gif');
+        if (!img) return;
+        const pick = gifs[Math.floor(Math.random() * gifs.length)];
+        img.src = `//assets.crazying-dev.top/text/one/Live2D/GIF/${encodeURIComponent(pick)}.gif`;
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', pickRandomLive2DGif);
+    } else {
+        pickRandomLive2DGif();
+    }
+})();
+
 
 function UpdataUserProfileGender(NEW){
     if (["0", "1", "2"].includes(NEW)){
