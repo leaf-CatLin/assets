@@ -4200,18 +4200,67 @@ input {
     margin: 4px 4px;
 }
 
+.form-editor-tabs {
+    display: flex;
+    background: var(--color-bg-search);
+    border: 1px solid var(--color-border-search);
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    overflow: hidden;
+}
+
+.editor-tab {
+    flex: 1;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    color: var(--color-text-tertiary);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.editor-tab:hover {
+    background: var(--color-bg-item-hover);
+}
+
+.editor-tab.active {
+    background: var(--color-bg-card);
+    color: var(--color-text-primary);
+    font-weight: 500;
+}
+
+.form-editor-container {
+    position: relative;
+    background: var(--color-bg-search);
+    border: 1px solid var(--color-border-search);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    min-height: 300px;
+}
+
 .form-editor {
     min-height: 300px;
     padding: 14px 16px;
     background: var(--color-bg-search);
-    border: 1px solid var(--color-border-search);
-    border-top: none;
+    border: none;
     border-radius: 0 0 10px 10px;
     color: var(--color-text-primary);
     font-size: 15px;
     line-height: 1.7;
     outline: none;
     transition: border-color 0.2s ease;
+}
+
+.form-preview {
+    min-height: 300px;
+    padding: 14px 16px;
+    background: var(--color-bg-card);
+    border: none;
+    border-radius: 0 0 10px 10px;
+    color: var(--color-text-primary);
+    font-size: 15px;
+    line-height: 1.7;
 }
 
 .form-editor:focus {

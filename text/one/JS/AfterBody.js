@@ -2917,6 +2917,28 @@ function insertFormat(type) {
     }
 }
 
+function switchPostEditorTab(tab) {
+    const editTab = document.getElementById('tab-edit');
+    const previewTab = document.getElementById('tab-preview');
+    const editor = document.getElementById('post-content-editor');
+    const preview = document.getElementById('post-content-preview');
+
+    if (!editTab || !previewTab || !editor || !preview) return;
+
+    if (tab === 'edit') {
+        editTab.classList.add('active');
+        previewTab.classList.remove('active');
+        editor.style.display = '';
+        preview.style.display = 'none';
+    } else if (tab === 'preview') {
+        editTab.classList.remove('active');
+        previewTab.classList.add('active');
+        editor.style.display = 'none';
+        preview.style.display = '';
+        preview.innerHTML = editor.innerHTML.replace(/\n/g, '<br>') || '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
+    }
+}
+
 function submitPost() {
     if (!UserId) {
         window.location.href = '/login';
@@ -2928,10 +2950,7 @@ function submitPost() {
 
     const title = titleInput.value.trim();
     let content = editor.innerHTML.trim();
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(content, 'text/html');
-    content = doc.body.innerHTML;
+    content = content.replace(/\n/g, '<br>');
 
     if (!title) { alert('请输入标题'); return; }
     if (title.length > 100) { alert('标题过长（最多100字）'); return; }
