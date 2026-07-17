@@ -810,9 +810,15 @@ const Live2DLPK = (function () {
                             }
                         }
 
+                        let _lastTapTime = 0;
                         function handleTap(e) {
                             if (!_model) return;
                             e.preventDefault();
+                            const now = Date.now();
+                            if (now - _lastTapTime < 300) {
+                                return;
+                            }
+                            _lastTapTime = now;
                             const rect = _canvas.getBoundingClientRect();
                             let clientX, clientY;
                             if (e.touches && e.touches.length > 0) {
@@ -824,11 +830,6 @@ const Live2DLPK = (function () {
                             }
                             const x = (clientX - rect.left) / rect.width * width;
                             const y = (clientY - rect.top) / rect.height * height;
-                            console.log('[Tap] 画布坐标:', x, y, '画布尺寸:', width, 'x', height);
-                            if (typeof _model.hitTest === 'function') {
-                                const hits = _model.hitTest(x, y);
-                                console.log('[hitTest 结果]:', hits);
-                            }
                             if (typeof _model.tap === 'function') {
                                 _model.tap(x, y);
                             }

@@ -1404,16 +1404,6 @@ input {
     transform: scale(0.96);
 }
 
-.live2d-btn.shake {
-    animation: btn-shake 0.3s ease;
-}
-
-@keyframes btn-shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-4px); }
-    75% { transform: translateX(4px); }
-}
-
 /* Live2D 动作示例展示区 */
 .live2d-actions-section {
     width: 100%;

@@ -3076,14 +3076,6 @@ loadUserInfo().then(() => {
 });
 
 let __live2dInstance = null;
-const __live2dMotionList = ['待机', '嘿咻', '惊醒', '起跳', '铁片'];
-const __live2dMotionAliases = {
-    '待机': ['Idle', 'idle', '待机', 'standby'],
-    '嘿咻': ['Tap', 'tap', 'TapBody', 'tap_body', 'tap_body', '嘿咻', 'pat'],
-    '惊醒': ['surprise', 'Surprise', '惊醒', 'shock', 'shocked'],
-    '起跳': ['jump', 'Jump', '起跳', 'hop'],
-    '铁片': ['iron', 'Iron', '铁片', 'shield', 'defense'],
-};
 
 function updateLive2DProgress(text, percent) {
     const fillEl = document.getElementById('live2d-progress-fill');
@@ -3092,39 +3084,6 @@ function updateLive2DProgress(text, percent) {
     if (fillEl) fillEl.style.width = percent + '%';
     if (textEl) textEl.textContent = text;
     if (percentEl) percentEl.textContent = percent + '%';
-}
-
-function playLive2DMotion(motionName) {
-    if (!__live2dInstance) return false;
-    const aliases = __live2dMotionAliases[motionName] || [motionName];
-    const availableGroups = window.__live2dMotionGroups || [];
-
-    // 优先匹配已探测到的动作组
-    for (let i = 0; i < aliases.length; i++) {
-        if (availableGroups.indexOf(aliases[i]) !== -1) {
-            try {
-                __live2dInstance.motion(aliases[i]);
-                console.log('触发动作:', aliases[i]);
-                return true;
-            } catch (e) {}
-        }
-    }
-    // 模糊匹配（包含关系）
-    for (let i = 0; i < availableGroups.length; i++) {
-        const g = availableGroups[i].toLowerCase();
-        for (let j = 0; j < aliases.length; j++) {
-            const a = aliases[j].toLowerCase();
-            if (g.indexOf(a) !== -1 || a.indexOf(g) !== -1) {
-                try {
-                    __live2dInstance.motion(availableGroups[i]);
-                    console.log('触发动作(模糊匹配):', availableGroups[i]);
-                    return true;
-                } catch (e) {}
-            }
-        }
-    }
-    console.log('动作未找到:', motionName, '可用动作组:', availableGroups);
-    return false;
 }
 
 function initLive2DPage() {
@@ -3147,20 +3106,6 @@ function initLive2DPage() {
         });
     }
 
-    function bindMotionButtons() {
-        const buttons = document.querySelectorAll('.live2d-btn[data-motion]');
-        buttons.forEach(btn => {
-            btn.addEventListener('click', function() {
-                const motion = this.getAttribute('data-motion');
-                const ok = playLive2DMotion(motion);
-                if (!ok) {
-                    this.classList.add('shake');
-                    setTimeout(() => this.classList.remove('shake'), 300);
-                }
-            });
-        });
-    }
-
     function loadLive2DModel() {
         updateLive2DProgress('加载依赖库...', 0);
         loadLive2DLPK().then(() => {
@@ -3168,42 +3113,6 @@ function initLive2DPage() {
                 onProgress: updateLive2DProgress
             }).then(instance => {
                 __live2dInstance = instance;
-
-                // 探测 pixi-live2d-display 的可用动作组和 hit areas
-                let motionGroups = [];
-                let hitAreas = {};
-                try {
-                    const im = instance.internalModel;
-                    if (im) {
-                        if (im.motionManager && im.motionManager.definitions) {
-                            motionGroups = Object.keys(im.motionManager.definitions);
-                        }
-                        if (im.settings) {
-                            if (im.settings.motions) {
-                                motionGroups = Object.keys(im.settings.motions);
-                            }
-                            if (im.settings.hitAreas) {
-                                hitAreas = im.settings.hitAreas;
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('探测动作组失败:', e);
-                }
-                console.log('Live2D 可用动作组:', motionGroups);
-                console.log('Live2D Hit Areas:', hitAreas);
-
-                // 缓存动作组列表，供 playLive2DMotion 使用
-                window.__live2dMotionGroups = motionGroups;
-
-                if (instance.on) {
-                    instance.on('hit', (hitAreas) => {
-                        console.log('[Hit 事件] 点击区域:', hitAreas);
-                    });
-                }
-
-                bindMotionButtons();
-
                 setTimeout(() => {
                     const loadingEl = document.getElementById('live2d-loading');
                     if (loadingEl) loadingEl.style.display = 'none';
