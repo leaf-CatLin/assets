@@ -2927,7 +2927,11 @@ function submitPost() {
     if (!titleInput || !editor) return;
 
     const title = titleInput.value.trim();
-    const content = editor.innerHTML.trim();
+    let content = editor.innerHTML.trim();
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(content, 'text/html');
+    content = doc.body.innerHTML;
 
     if (!title) { alert('请输入标题'); return; }
     if (title.length > 100) { alert('标题过长（最多100字）'); return; }
