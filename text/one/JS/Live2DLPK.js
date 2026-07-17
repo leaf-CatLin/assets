@@ -715,7 +715,7 @@ const Live2DLPK = (function () {
                 updateProgress('加载Live2D模型...', 85);
 
                 const modelOptions = {
-                    autoInteract: true,
+                    autoInteract: false,
                 };
 
                 const Live2DModelClass = typeof Live2DModel !== 'undefined' ? Live2DModel : PIXI.live2d.Live2DModel;
@@ -733,29 +733,60 @@ const Live2DLPK = (function () {
                         _model = model;
 
                         model.on('hit', (hitAreas) => {
-                            console.log('Hit areas:', hitAreas);
+                            console.log('[Hit 事件] 命中区域:', hitAreas);
+                            // 读取模型实际定义的动作组
+                            let availableGroups = [];
+                            try {
+                                const im = model.internalModel;
+                                if (im && im.motionManager && im.motionManager.definitions) {
+                                    availableGroups = Object.keys(im.motionManager.definitions);
+                                }
+                                if (im && im.settings && im.settings.motions) {
+                                    availableGroups = Object.keys(im.settings.motions);
+                                }
+                            } catch (e) {}
+                            console.log('[可用动作组]:', availableGroups);
+
                             hitAreas.forEach(area => {
                                 const lowerArea = area.toLowerCase();
                                 const motionCandidates = [
                                     'tap_' + lowerArea,
-                                    'Tap_' + area,
+                                    'Tap' + area,
+                                    'tap' + area,
                                     area,
                                     lowerArea,
-                                    'tap' + area.toLowerCase(),
+                                    'Tap_' + area,
                                 ];
+                                // 加入可用动作组中包含 area 名字的项
+                                availableGroups.forEach(g => {
+                                    if (g.toLowerCase().indexOf(lowerArea) !== -1 || lowerArea.indexOf(g.toLowerCase()) !== -1) {
+                                        if (motionCandidates.indexOf(g) === -1) {
+                                            motionCandidates.push(g);
+                                        }
+                                    }
+                                });
+
                                 let played = false;
                                 for (let i = 0; i < motionCandidates.length; i++) {
                                     try {
-                                        model.motion(motionCandidates[i]);
+                                        if (availableGroups.length === 0 || availableGroups.indexOf(motionCandidates[i]) !== -1) {
+                                            model.motion(motionCandidates[i]);
+                                            played = true;
+                                            console.log('[触发动作]:', motionCandidates[i]);
+                                            break;
+                                        }
+                                    } catch (e) {}
+                                }
+                                // 如果精确匹配都失败，尝试调用所有可用动作组中的第一个
+                                if (!played && availableGroups.length > 0) {
+                                    try {
+                                        model.motion(availableGroups[0]);
                                         played = true;
-                                        console.log('Played motion:', motionCandidates[i]);
-                                        break;
-                                    } catch (e) {
-                                        // 尝试下一个
-                                    }
+                                        console.log('[兜底触发第一个动作组]:', availableGroups[0]);
+                                    } catch (e) {}
                                 }
                                 if (!played) {
-                                    console.log('No motion found for area:', area, 'tried:', motionCandidates);
+                                    console.log('[动作未找到] 区域:', area, '尝试过:', motionCandidates);
                                 }
                             });
                         });
@@ -793,6 +824,11 @@ const Live2DLPK = (function () {
                             }
                             const x = (clientX - rect.left) / rect.width * width;
                             const y = (clientY - rect.top) / rect.height * height;
+                            console.log('[Tap] 画布坐标:', x, y, '画布尺寸:', width, 'x', height);
+                            if (typeof _model.hitTest === 'function') {
+                                const hits = _model.hitTest(x, y);
+                                console.log('[hitTest 结果]:', hits);
+                            }
                             if (typeof _model.tap === 'function') {
                                 _model.tap(x, y);
                             }
