@@ -2206,6 +2206,15 @@ function loadSearchResults() {
         });
 }
 
+function formatTime(dateStr) {
+    if (!dateStr) return '未知';
+    try {
+        return new Date(dateStr).toLocaleDateString('zh-CN');
+    } catch (e) {
+        return dateStr;
+    }
+}
+
 function renderUserResults(users) {
     const userList = document.getElementById('search-user-list');
     if (!userList) return;
