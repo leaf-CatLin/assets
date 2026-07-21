@@ -2127,7 +2127,7 @@ function switchSearchTab(tab) {
     const loadMore = document.getElementById('search-load-more');
 
     if (tab === 'posts') {
-        postList.style.display = 'block';
+        postList.style.display = '';
         userList.style.display = 'none';
         if (__searchPosts.length === 0 && !__searchLoading) {
             postList.innerHTML = '<div class="forum-empty">没有找到相关帖子</div>';
@@ -2135,7 +2135,7 @@ function switchSearchTab(tab) {
         loadMore.style.display = __searchPosts.length > 0 && __searchHasMore ? 'flex' : 'none';
     } else {
         postList.style.display = 'none';
-        userList.style.display = 'block';
+        userList.style.display = '';
         renderUserResults(__searchUsers);
         loadMore.style.display = 'none';
     }
@@ -2236,7 +2236,7 @@ function renderUserResults(users) {
         }
 
         html += `
-            <div class="search-user-item" onclick="window.location.href='/user/${user.id}'">
+            <div class="search-user-item" onclick="window.location.href='/users/${user.id}'">
                 <div class="search-user-avatar-wrapper">
                     <img src="${avatar}" class="search-user-avatar" loading="lazy">
                     ${vipIcon}
