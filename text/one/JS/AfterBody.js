@@ -3001,7 +3001,7 @@ function switchPostEditorTab(tab) {
         } else {
             const temp = document.createElement('div');
             temp.innerHTML = editor.innerHTML;
-            previewContent = temp.innerText || temp.textContent || '';
+            previewContent = escapeHtml(temp.innerText || temp.textContent || '');
         }
         if (!previewContent.trim()) {
             preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
@@ -3039,7 +3039,7 @@ function submitPost() {
     } else {
         const temp = document.createElement('div');
         temp.innerHTML = editor.innerHTML;
-        content = (temp.innerText || temp.textContent || '').trim();
+        content = escapeHtml((temp.innerText || temp.textContent || '').trim());
     }
 
     if (!title) { alert('请输入标题'); return; }
