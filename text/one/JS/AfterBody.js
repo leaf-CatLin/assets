@@ -2363,7 +2363,7 @@ function _renderContent(content) {
     }
     try {
         if (typeof marked !== 'undefined' && marked.parse) {
-            return marked.parse(content);
+            return marked.parse(content, { breaks: true, gfm: true });
         }
     } catch(e) {}
     return content;
@@ -2967,6 +2967,32 @@ function toggleHtmlSourceMode() {
     }
 }
 
+function _editorToText(editor) {
+    const parts = [];
+    for (const node of editor.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            const text = node.textContent || '';
+            if (text.trim()) parts.push(text);
+            continue;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        if (node.tagName === 'BR') {
+            parts.push('');
+            continue;
+        }
+        const text = node.innerText || node.textContent || '';
+        if (node.tagName === 'DIV' || node.tagName === 'P') {
+            parts.push(text);
+        } else {
+            parts.push(text);
+        }
+    }
+    while (parts.length > 0 && parts[parts.length - 1] === '') {
+        parts.pop();
+    }
+    return parts.join('\n');
+}
+
 function switchPostEditorTab(tab) {
     const editTab = document.getElementById('tab-edit');
     const previewTab = document.getElementById('tab-preview');
@@ -2999,16 +3025,14 @@ function switchPostEditorTab(tab) {
                 previewContent = escapeHtml(previewContent);
             }
         } else {
-            const temp = document.createElement('div');
-            temp.innerHTML = editor.innerHTML;
-            previewContent = escapeHtml(temp.innerText || temp.textContent || '');
+            previewContent = escapeHtml(_editorToText(editor));
         }
         if (!previewContent.trim()) {
             preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
         } else {
             try {
                 if (typeof marked !== 'undefined' && marked.parse) {
-                    preview.innerHTML = marked.parse(previewContent);
+                    preview.innerHTML = marked.parse(previewContent, { breaks: true, gfm: true });
                 } else {
                     preview.innerHTML = previewContent;
                 }
@@ -3037,9 +3061,7 @@ function submitPost() {
             content = escapeHtml(content);
         }
     } else {
-        const temp = document.createElement('div');
-        temp.innerHTML = editor.innerHTML;
-        content = escapeHtml((temp.innerText || temp.textContent || '').trim());
+        content = escapeHtml(_editorToText(editor).trim());
     }
 
     if (!title) { alert('请输入标题'); return; }
