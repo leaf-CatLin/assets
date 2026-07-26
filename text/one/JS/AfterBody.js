@@ -2993,6 +2993,17 @@ function switchPostEditorTab(tab) {
         preview.style.display = '';
 
         let previewContent = _htmlSourceMode && source ? source.value : editor.innerHTML;
+        if (!/<[a-zA-Z\/][^>]*>/.test(previewContent.trim())) {
+            try {
+                if (typeof marked !== 'undefined' && marked.parse) {
+                    preview.innerHTML = marked.parse(previewContent);
+                    if (!previewContent.trim()) {
+                        preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
+                    }
+                    return;
+                }
+            } catch(e) {}
+        }
         previewContent = previewContent.replace(/<div>/gi, '<br>');
         previewContent = previewContent.replace(/<\/div>/gi, '');
         previewContent = previewContent.replace(/\n/g, '<br>');
@@ -3012,9 +3023,17 @@ function submitPost() {
     const title = titleInput.value.trim();
     const source = document.getElementById('post-content-source');
     let content = (_htmlSourceMode && source) ? source.value.trim() : editor.innerHTML.trim();
-    content = content.replace(/<div>/gi, '<br>');
-    content = content.replace(/<\/div>/gi, '');
-    content = content.replace(/\n/g, '<br>');
+    if (!/<[a-zA-Z\/][^>]*>/.test(content)) {
+        try {
+            if (typeof marked !== 'undefined' && marked.parse) {
+                content = marked.parse(content);
+            }
+        } catch(e) {}
+    } else {
+        content = content.replace(/<div>/gi, '<br>');
+        content = content.replace(/<\/div>/gi, '');
+        content = content.replace(/\n/g, '<br>');
+    }
 
     if (!title) { alert('请输入标题'); return; }
     if (title.length > 100) { alert('标题过长（最多100字）'); return; }
