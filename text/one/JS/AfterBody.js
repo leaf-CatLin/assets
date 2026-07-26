@@ -76,8 +76,6 @@ function sanitizeUsernameHtml(name) {
         return '<p>';
     });
     escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
-    // 安全④-2: [TIME] 标签 → 指定样式，其余内容为纯文本
-    escaped = escaped.replace(/\[TIME\]/g, '<p class="TimeWithUserNameAPI"></p>');
     return escaped;
 }
 
@@ -2862,6 +2860,9 @@ function submitComment() {
 let __selectedCategory = 'general';
 
 function initPostCreatePage() {
+    const editor = document.getElementById('post-content-editor');
+    if (!editor) return;
+
     const chips = document.querySelectorAll('#form-category-select .category-chip');
     chips.forEach(chip => {
         chip.addEventListener('click', function() {
@@ -2877,113 +2878,86 @@ function insertFormat(type) {
     if (!editor) return;
     editor.focus();
 
-    const start = editor.selectionStart;
-    const end = editor.selectionEnd;
-    const selectedText = editor.value.substring(start, end) || '内容';
-    const before = editor.value.substring(0, start);
-    const after = editor.value.substring(end);
+    const selection = window.getSelection();
+    if (!selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const selectedText = range.toString() || '输入内容';
 
-    let insertion = '';
-    let cursorOffset = 0;
-
+    let html = '';
     switch (type) {
-        case 'b': insertion = `**${selectedText}**`; cursorOffset = 2; break;
-        case 'i': insertion = `*${selectedText}*`; cursorOffset = 1; break;
-        case 's': insertion = `~~${selectedText}~~`; cursorOffset = 2; break;
-        case 'h2': insertion = `## ${selectedText}\n`; cursorOffset = 3; break;
-        case 'h3': insertion = `### ${selectedText}\n`; cursorOffset = 4; break;
-        case 'quote': insertion = `> ${selectedText}\n`; cursorOffset = 2; break;
-        case 'code': insertion = `\`${selectedText}\``; cursorOffset = 1; break;
-        case 'codeblock': insertion = `\`\`\`\n${selectedText}\n\`\`\`\n`; cursorOffset = 4; break;
-        case 'ul':
-            insertion = selectedText.split('\n').map(line => `- ${line}`).join('\n');
-            cursorOffset = 2;
-            break;
-        case 'ol':
-            insertion = selectedText.split('\n').map((line, i) => `${i + 1}. ${line}`).join('\n');
-            cursorOffset = 3;
-            break;
-        case 'link': {
+        case 'b': html = `<strong>${selectedText}</strong>`; break;
+        case 'i': html = `<em>${selectedText}</em>`; break;
+        case 'u': html = `<u>${selectedText}</u>`; break;
+        case 's': html = `<del>${selectedText}</del>`; break;
+        case 'h2': html = `<h2 style="font-size:22px;margin:16px 0 8px;">${selectedText}</h2>`; break;
+        case 'quote': html = `<blockquote style="border-left:3px solid var(--color-primary);padding-left:12px;color:var(--color-text-secondary);margin:8px 0;">${selectedText}</blockquote>`; break;
+        case 'code': html = `<code style="background:var(--color-bg-icon);padding:2px 6px;border-radius:4px;font-family:monospace;">${selectedText}</code>`; break;
+        case 'ul': html = `<ul style="margin:8px 0;padding-left:20px;"><li>${selectedText}</li><li>列表项2</li></ul>`; break;
+        case 'ol': html = `<ol style="margin:8px 0;padding-left:20px;"><li>${selectedText}</li><li>列表项2</li></ol>`; break;
+        case 'link':
             const url = prompt('请输入链接地址:', 'https://');
-            if (!url) return;
-            insertion = `[${selectedText}](${url})`;
-            cursorOffset = 1;
+            if (url) html = `<a href="${escapeHtml(url)}" target="_blank" style="color:var(--color-primary);">${selectedText}</a>`;
+            else return;
             break;
-        }
-        case 'image': {
+        case 'image':
             const imgUrl = prompt('请输入图片地址:', 'https://');
-            if (!imgUrl) return;
-            const alt = prompt('请输入图片描述（可选）:', '') || '图片';
-            insertion = `![${alt}](${imgUrl})`;
-            cursorOffset = 2 + alt.length;
+            if (imgUrl) html = `<img src="${escapeHtml(imgUrl)}" alt="" style="max-width:100%;border-radius:8px;margin:8px 0;" />`;
+            else return;
             break;
-        }
-        case 'hr':
-            insertion = '\n---\n';
-            cursorOffset = 5;
+        case 'color':
+            html = `<span style="color:var(--color-primary);">${selectedText}</span>`;
+            break;
+        case 'center':
+            html = `<div style="text-align:center;">${selectedText}</div>`;
             break;
         default: return;
     }
 
-    editor.value = before + insertion + after;
-    const newPos = start + insertion.length - cursorOffset;
-    editor.setSelectionRange(newPos, newPos);
-    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    range.deleteContents();
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+    const frag = document.createDocumentFragment();
+    let lastNode = null;
+    while (temp.firstChild) {
+        lastNode = frag.appendChild(temp.firstChild);
+    }
+    range.insertNode(frag);
+    if (lastNode) {
+        range.setStartAfter(lastNode);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
 }
 
-// 简单的 Markdown → HTML 转换函数（预览用）
-function markdownToHtml(md) {
-    if (!md) return '';
-    let html = md;
-    // 转义 HTML 标签
-    html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    // 代码块 (```)
-    html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
-    // 行内代码
-    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-    // 图片 ![alt](url)
-    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%;border-radius:8px;margin:8px 0;" />');
-    // 链接 [text](url)
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    // 分割线 ---
-    html = html.replace(/^-{3,}\s*$/gm, '<hr>');
-    // 删除线 ~~text~~
-    html = html.replace(/~~([^~]+)~~/g, '<del>$1</del>');
-    // 加粗 **text**
-    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    // 斜体 *text* (不能匹配加粗)
-    html = html.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>');
-    // 引用 > text
-    html = html.replace(/^&gt;\s?(.*)$/gm, '<blockquote>$1</blockquote>');
-    // 标题 ## - ######
-    html = html.replace(/^######\s?(.*)$/gm, '<h6>$1</h6>');
-    html = html.replace(/^#####\s?(.*)$/gm, '<h5>$1</h5>');
-    html = html.replace(/^####\s?(.*)$/gm, '<h4>$1</h4>');
-    html = html.replace(/^###\s?(.*)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^##\s?(.*)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^#\s?(.*)$/gm, '<h1>$1</h1>');
-    // 有序列表
-    html = html.replace(/^\d+\.\s+(.*)$/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ol>$&</ol>');
-    // 无序列表
-    html = html.replace(/^[-*+]\s+(.*)$/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*<\/li>\n?)+/g, function(m) {
-        if (!m.includes('<ol>')) return '<ul>' + m + '</ul>';
-        return m;
-    });
-    // 换行
-    html = html.replace(/\n/g, '<br>');
-    // 清理多余的嵌套
-    html = html.replace(/<\/blockquote><br>/g, '</blockquote>');
-    html = html.replace(/<br><blockquote>/g, '<blockquote>');
-    html = html.replace(/<\/h[1-6]><br>/g, function(m) { return m.replace('<br>', ''); });
-    return html;
+let _htmlSourceMode = false;
+
+function toggleHtmlSourceMode() {
+    const editor = document.getElementById('post-content-editor');
+    const source = document.getElementById('post-content-source');
+    const btn = document.getElementById('editor-html-mode-btn');
+    if (!editor || !source) return;
+
+    _htmlSourceMode = !_htmlSourceMode;
+
+    if (_htmlSourceMode) {
+        source.value = editor.innerHTML;
+        editor.style.display = 'none';
+        source.style.display = '';
+        if (btn) btn.classList.add('active');
+    } else {
+        editor.innerHTML = source.value;
+        source.style.display = 'none';
+        editor.style.display = '';
+        if (btn) btn.classList.remove('active');
+    }
 }
 
 function switchPostEditorTab(tab) {
     const editTab = document.getElementById('tab-edit');
     const previewTab = document.getElementById('tab-preview');
     const editor = document.getElementById('post-content-editor');
+    const source = document.getElementById('post-content-source');
     const preview = document.getElementById('post-content-preview');
 
     if (!editTab || !previewTab || !editor || !preview) return;
@@ -2992,17 +2966,23 @@ function switchPostEditorTab(tab) {
         editTab.classList.add('active');
         previewTab.classList.remove('active');
         preview.style.display = 'none';
-        editor.style.display = '';
+        if (_htmlSourceMode && source) {
+            source.style.display = '';
+        } else {
+            editor.style.display = '';
+        }
     } else if (tab === 'preview') {
         editTab.classList.remove('active');
         previewTab.classList.add('active');
         editor.style.display = 'none';
+        if (source) source.style.display = 'none';
         preview.style.display = '';
 
-        const mdContent = editor.value;
-        preview.innerHTML = mdContent
-            ? markdownToHtml(mdContent)
-            : '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
+        let previewContent = _htmlSourceMode && source ? source.value : editor.innerHTML;
+        previewContent = previewContent.replace(/<div>/gi, '<br>');
+        previewContent = previewContent.replace(/<\/div>/gi, '');
+        previewContent = previewContent.replace(/\n/g, '<br>');
+        preview.innerHTML = previewContent || '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
     }
 }
 
@@ -3016,11 +2996,15 @@ function submitPost() {
     if (!titleInput || !editor) return;
 
     const title = titleInput.value.trim();
-    const content = editor.value.trim();
+    const source = document.getElementById('post-content-source');
+    let content = (_htmlSourceMode && source) ? source.value.trim() : editor.innerHTML.trim();
+    content = content.replace(/<div>/gi, '<br>');
+    content = content.replace(/<\/div>/gi, '');
+    content = content.replace(/\n/g, '<br>');
 
     if (!title) { alert('请输入标题'); return; }
     if (title.length > 100) { alert('标题过长（最多100字）'); return; }
-    if (!content) { alert('请输入内容'); return; }
+    if (!content || content === '<br>') { alert('请输入内容'); return; }
 
     const btn = document.getElementById('post-submit-btn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发布中'; }
