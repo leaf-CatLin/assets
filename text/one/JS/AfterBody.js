@@ -2992,22 +2992,30 @@ function switchPostEditorTab(tab) {
         if (source) source.style.display = 'none';
         preview.style.display = '';
 
-        let previewContent = _htmlSourceMode && source ? source.value : editor.innerHTML;
-        if (!/<[a-zA-Z\/][^>]*>/.test(previewContent.trim())) {
+        let previewContent;
+        if (_htmlSourceMode && source) {
+            previewContent = source.value;
+            if (/<[a-zA-Z\/][^>]*>/.test(previewContent.trim())) {
+                previewContent = escapeHtml(previewContent);
+            }
+        } else {
+            const temp = document.createElement('div');
+            temp.innerHTML = editor.innerHTML;
+            previewContent = temp.innerText || temp.textContent || '';
+        }
+        if (!previewContent.trim()) {
+            preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
+        } else {
             try {
                 if (typeof marked !== 'undefined' && marked.parse) {
                     preview.innerHTML = marked.parse(previewContent);
-                    if (!previewContent.trim()) {
-                        preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
-                    }
-                    return;
+                } else {
+                    preview.innerHTML = previewContent;
                 }
-            } catch(e) {}
+            } catch(e) {
+                preview.innerHTML = previewContent;
+            }
         }
-        previewContent = previewContent.replace(/<div>/gi, '<br>');
-        previewContent = previewContent.replace(/<\/div>/gi, '');
-        previewContent = previewContent.replace(/\n/g, '<br>');
-        preview.innerHTML = previewContent || '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
     }
 }
 
@@ -3022,22 +3030,21 @@ function submitPost() {
 
     const title = titleInput.value.trim();
     const source = document.getElementById('post-content-source');
-    let content = (_htmlSourceMode && source) ? source.value.trim() : editor.innerHTML.trim();
-    if (!/<[a-zA-Z\/][^>]*>/.test(content)) {
-        try {
-            if (typeof marked !== 'undefined' && marked.parse) {
-                content = marked.parse(content);
-            }
-        } catch(e) {}
+    let content;
+    if (_htmlSourceMode && source) {
+        content = source.value.trim();
+        if (/<[a-zA-Z\/][^>]*>/.test(content)) {
+            content = escapeHtml(content);
+        }
     } else {
-        content = content.replace(/<div>/gi, '<br>');
-        content = content.replace(/<\/div>/gi, '');
-        content = content.replace(/\n/g, '<br>');
+        const temp = document.createElement('div');
+        temp.innerHTML = editor.innerHTML;
+        content = (temp.innerText || temp.textContent || '').trim();
     }
 
     if (!title) { alert('请输入标题'); return; }
     if (title.length > 100) { alert('标题过长（最多100字）'); return; }
-    if (!content || content === '<br>') { alert('请输入内容'); return; }
+    if (!content) { alert('请输入内容'); return; }
 
     const btn = document.getElementById('post-submit-btn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发布中'; }
