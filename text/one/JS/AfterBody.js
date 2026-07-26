@@ -2355,6 +2355,20 @@ function initPostDetailPage() {
 
 let __commentReplyTarget = null;
 
+function _renderContent(content) {
+    if (!content) return '';
+    const trimmed = content.trim();
+    if (/<[a-zA-Z\/][^>]*>/.test(trimmed)) {
+        return content;
+    }
+    try {
+        if (typeof marked !== 'undefined' && marked.parse) {
+            return marked.parse(content);
+        }
+    } catch(e) {}
+    return content;
+}
+
 function renderPostDetail(post, comments) {
     const container = document.getElementById('post-detail-container');
     if (!container) return;
@@ -2450,7 +2464,7 @@ function renderPostDetail(post, comments) {
         </div>
 
         <div class="post-body-html">
-            ${post.content || ''}
+            ${_renderContent(post.content || '')}
         </div>
 
         <div class="post-actions">
