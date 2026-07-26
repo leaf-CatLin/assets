@@ -4245,6 +4245,7 @@ input {
 }
 
 .form-editor {
+    width: 100%;
     min-height: 300px;
     padding: 14px 16px;
     background: var(--color-bg-search);
@@ -4254,7 +4255,18 @@ input {
     font-size: 15px;
     line-height: 1.7;
     outline: none;
+    resize: vertical;
+    font-family: inherit;
+    box-sizing: border-box;
     transition: border-color 0.2s ease;
+}
+
+.form-editor:focus {
+    border-color: var(--color-border-focus);
+}
+
+.form-editor::placeholder {
+    color: var(--color-text-tertiary);
 }
 
 .form-preview {
@@ -4266,36 +4278,6 @@ input {
     color: var(--color-text-primary);
     font-size: 15px;
     line-height: 1.7;
-}
-
-.form-editor-source {
-    display: none;
-    width: 100%;
-    min-height: 300px;
-    padding: 14px 16px;
-    background: var(--color-bg-card);
-    border: 1px solid var(--color-border-card);
-    border-radius: 0 0 10px 10px;
-    color: var(--color-text-primary);
-    font-size: 14px;
-    line-height: 1.7;
-    font-family: monospace;
-    resize: vertical;
-    outline: none;
-    box-sizing: border-box;
-}
-
-.form-editor-source:focus {
-    border-color: var(--color-border-focus);
-}
-
-.form-editor:focus {
-    border-color: var(--color-border-focus);
-}
-
-.form-editor:empty:before {
-    content: attr(placeholder);
-    color: var(--color-text-tertiary);
 }
 
 .form-editor-tips {
