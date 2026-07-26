@@ -573,6 +573,7 @@ function handleRegister() {
     const email = document.getElementById('regEmail').value.trim();
     const password = document.getElementById('regPassword').value;
     const confirmPassword = document.getElementById('regConfirmPassword').value;
+    const code = document.getElementById('regCode').value.trim().replace(/\D/g, '');
 
     if (stripEasterEgg(name).length < 2 || stripEasterEgg(name).length > 20) {
         showAuthError('registerError', '用户名需要2-20个字符（不含彩蛋）');
@@ -594,11 +595,15 @@ function handleRegister() {
         showAuthError('registerError', '两次密码不一致');
         return;
     }
+    if (!code || code.length !== 6) {
+        showAuthError('registerError', '请输入6位数字验证码');
+        return;
+    }
 
     fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, email: email, password: password })
+        body: JSON.stringify({ name: name, email: email, password: password, code: code })
     })
     .then(res => res.json())
     .then(data => {
