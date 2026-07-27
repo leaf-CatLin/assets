@@ -2973,105 +2973,10 @@ function initPostCreatePage() {
     });
 }
 
-function insertFormat(type) {
-    const editor = document.getElementById('post-content-editor');
-    if (!editor) return;
-    editor.focus();
-
-    const selection = window.getSelection();
-    if (!selection.rangeCount) return;
-    const range = selection.getRangeAt(0);
-    const selectedText = range.toString();
-    if (!selectedText) return;
-
-    let markdown = '';
-    switch (type) {
-        case 'b': markdown = `**${selectedText}**`; break;
-        case 'i': markdown = `*${selectedText}*`; break;
-        case 's': markdown = `~~${selectedText}~~`; break;
-        case 'h2': markdown = `\n## ${selectedText}\n`; break;
-        case 'quote': markdown = `\n> ${selectedText}\n`; break;
-        case 'code': markdown = `\`${selectedText}\``; break;
-        case 'ul': markdown = `\n- ${selectedText}\n- 列表项\n`; break;
-        case 'ol': markdown = `\n1. ${selectedText}\n2. 列表项\n`; break;
-        case 'link':
-            const url = prompt('请输入链接地址:', 'https://');
-            if (url) markdown = `[${selectedText}](${url})`;
-            else return;
-            break;
-        case 'image':
-            const imgUrl = prompt('请输入图片地址:', 'https://');
-            if (imgUrl) markdown = `![${selectedText || '图片'}](${imgUrl})`;
-            else return;
-            break;
-        default: return;
-    }
-
-    range.deleteContents();
-    const textNode = document.createTextNode(markdown);
-    range.insertNode(textNode);
-    range.setStartAfter(textNode);
-    range.collapse(true);
-    selection.removeAllRanges();
-    selection.addRange(range);
-}
-
-let _sourceMode = false;
-
-function toggleSourceMode() {
-    const editor = document.getElementById('post-content-editor');
-    const source = document.getElementById('post-content-source');
-    const btn = document.getElementById('editor-source-mode-btn');
-    if (!editor || !source) return;
-
-    _sourceMode = !_sourceMode;
-
-    if (_sourceMode) {
-        source.value = _editorToText(editor);
-        editor.style.display = 'none';
-        source.style.display = '';
-        if (btn) btn.classList.add('active');
-    } else {
-        editor.innerHTML = '';
-        const textNode = document.createTextNode(source.value);
-        editor.appendChild(textNode);
-        source.style.display = 'none';
-        editor.style.display = '';
-        if (btn) btn.classList.remove('active');
-    }
-}
-
-function _editorToText(editor) {
-    const parts = [];
-    for (const node of editor.childNodes) {
-        if (node.nodeType === Node.TEXT_NODE) {
-            const text = node.textContent || '';
-            if (text.trim()) parts.push(text);
-            continue;
-        }
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        if (node.tagName === 'BR') {
-            parts.push('');
-            continue;
-        }
-        const text = node.innerText || node.textContent || '';
-        if (node.tagName === 'DIV' || node.tagName === 'P') {
-            parts.push(text);
-        } else {
-            parts.push(text);
-        }
-    }
-    while (parts.length > 0 && parts[parts.length - 1] === '') {
-        parts.pop();
-    }
-    return parts.join('\n');
-}
-
 function switchPostEditorTab(tab) {
     const editTab = document.getElementById('tab-edit');
     const previewTab = document.getElementById('tab-preview');
     const editor = document.getElementById('post-content-editor');
-    const source = document.getElementById('post-content-source');
     const preview = document.getElementById('post-content-preview');
 
     if (!editTab || !previewTab || !editor || !preview) return;
@@ -3080,28 +2985,18 @@ function switchPostEditorTab(tab) {
         editTab.classList.add('active');
         previewTab.classList.remove('active');
         preview.style.display = 'none';
-        if (_htmlSourceMode && source) {
-            source.style.display = '';
-        } else {
-            editor.style.display = '';
-        }
+        editor.style.display = '';
     } else if (tab === 'preview') {
         editTab.classList.remove('active');
         previewTab.classList.add('active');
         editor.style.display = 'none';
-        if (source) source.style.display = 'none';
         preview.style.display = '';
 
-        let previewContent;
-        if (_htmlSourceMode && source) {
-            previewContent = source.value;
-        } else {
-            previewContent = _editorToText(editor);
-        }
-        if (!previewContent.trim()) {
+        const content = editor.value.trim();
+        if (!content) {
             preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
         } else {
-            preview.innerHTML = _renderContent(previewContent);
+            preview.innerHTML = _renderContent(content);
         }
     }
 }
@@ -3116,13 +3011,7 @@ function submitPost() {
     if (!titleInput || !editor) return;
 
     const title = titleInput.value.trim();
-    const source = document.getElementById('post-content-source');
-    let content;
-    if (_sourceMode && source) {
-        content = escapeHtml(source.value.trim());
-    } else {
-        content = escapeHtml(_editorToText(editor).trim());
-    }
+    const content = editor.value.trim();
 
     if (!title) { alert('请输入标题'); return; }
     if (title.length > 100) { alert('标题过长（最多100字）'); return; }
