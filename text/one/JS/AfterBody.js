@@ -123,12 +123,14 @@ function setUsernameElement(el, name) {
     if (!el) return;
     if (!name) { el.textContent = ''; return; }
 
+    // 始终先清空元素，避免与初始占位内容（如"加载中..."）拼接
+    el.innerHTML = '';
+
     const token = '|[TIME]';
     const div = document.createElement('div');
 
     // 新格式：|[TIME] token
     if (name.includes(token)) {
-        el.innerHTML = '';
         const parts = name.split(token);
         for (let i = 0; i < parts.length; i++) {
             div.textContent = parts[i];
@@ -3293,7 +3295,7 @@ function loadNotifications() {
                     const pid = this.getAttribute('data-post-id');
                     if (pid) {
                         panel.classList.remove('show');
-                        window.location.href = '/posts/' + pid;
+                        window.location.href = '/post/' + pid;
                     }
                 });
                 list.appendChild(item);
