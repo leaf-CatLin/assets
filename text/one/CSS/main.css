@@ -4881,6 +4881,10 @@ input {
     50% { transform: scale(1.15); }
 }
 
+.header-collapsible {
+    position: relative;
+}
+
 #notificationBtn {
     position: relative;
 }
@@ -5016,7 +5020,6 @@ input {
 @media (max-width: 500px) {
     .notification-panel {
         width: calc(100vw - 32px);
-        right: -60px;
         max-height: 70vh;
     }
 }

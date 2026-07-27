@@ -2444,12 +2444,15 @@ let __commentReplyTarget = null;
 
 function _renderContent(content) {
     if (!content) return '';
+    const div = document.createElement('div');
+    div.textContent = content;
+    const escaped = div.innerHTML;
     try {
         if (typeof marked !== 'undefined' && marked.parse) {
-            return marked.parse(content, { breaks: true, gfm: true });
+            return marked.parse(escaped, { breaks: true, gfm: true });
         }
     } catch(e) {}
-    return content;
+    return escaped;
 }
 
 function renderPostDetail(post, comments) {
@@ -2981,70 +2984,57 @@ function insertFormat(type) {
     const selectedText = range.toString();
     if (!selectedText) return;
 
-    let html = '';
+    let markdown = '';
     switch (type) {
-        case 'b': html = `<strong>${selectedText}</strong>`; break;
-        case 'i': html = `<em>${selectedText}</em>`; break;
-        case 'u': html = `<u>${selectedText}</u>`; break;
-        case 's': html = `<del>${selectedText}</del>`; break;
-        case 'h2': html = `<h2 style="font-size:22px;margin:16px 0 8px;">${selectedText}</h2>`; break;
-        case 'quote': html = `<blockquote style="border-left:3px solid var(--color-primary);padding-left:12px;color:var(--color-text-secondary);margin:8px 0;">${selectedText}</blockquote>`; break;
-        case 'code': html = `<code style="background:var(--color-bg-icon);padding:2px 6px;border-radius:4px;font-family:monospace;">${selectedText}</code>`; break;
-        case 'ul': html = `<ul style="margin:8px 0;padding-left:20px;"><li>${selectedText}</li><li>列表项2</li></ul>`; break;
-        case 'ol': html = `<ol style="margin:8px 0;padding-left:20px;"><li>${selectedText}</li><li>列表项2</li></ol>`; break;
+        case 'b': markdown = `**${selectedText}**`; break;
+        case 'i': markdown = `*${selectedText}*`; break;
+        case 's': markdown = `~~${selectedText}~~`; break;
+        case 'h2': markdown = `\n## ${selectedText}\n`; break;
+        case 'quote': markdown = `\n> ${selectedText}\n`; break;
+        case 'code': markdown = `\`${selectedText}\``; break;
+        case 'ul': markdown = `\n- ${selectedText}\n- 列表项\n`; break;
+        case 'ol': markdown = `\n1. ${selectedText}\n2. 列表项\n`; break;
         case 'link':
             const url = prompt('请输入链接地址:', 'https://');
-            if (url) html = `<a href="${escapeHtml(url)}" target="_blank" style="color:var(--color-primary);">${selectedText}</a>`;
+            if (url) markdown = `[${selectedText}](${url})`;
             else return;
             break;
         case 'image':
             const imgUrl = prompt('请输入图片地址:', 'https://');
-            if (imgUrl) html = `<img src="${escapeHtml(imgUrl)}" alt="" style="max-width:100%;border-radius:8px;margin:8px 0;" />`;
+            if (imgUrl) markdown = `![${selectedText || '图片'}](${imgUrl})`;
             else return;
-            break;
-        case 'color':
-            html = `<span style="color:var(--color-primary);">${selectedText}</span>`;
-            break;
-        case 'center':
-            html = `<div style="text-align:center;">${selectedText}</div>`;
             break;
         default: return;
     }
 
     range.deleteContents();
-    const temp = document.createElement('div');
-    temp.innerHTML = html;
-    const frag = document.createDocumentFragment();
-    let lastNode = null;
-    while (temp.firstChild) {
-        lastNode = frag.appendChild(temp.firstChild);
-    }
-    range.insertNode(frag);
-    if (lastNode) {
-        range.setStartAfter(lastNode);
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-    }
+    const textNode = document.createTextNode(markdown);
+    range.insertNode(textNode);
+    range.setStartAfter(textNode);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
 }
 
-let _htmlSourceMode = false;
+let _sourceMode = false;
 
-function toggleHtmlSourceMode() {
+function toggleSourceMode() {
     const editor = document.getElementById('post-content-editor');
     const source = document.getElementById('post-content-source');
-    const btn = document.getElementById('editor-html-mode-btn');
+    const btn = document.getElementById('editor-source-mode-btn');
     if (!editor || !source) return;
 
-    _htmlSourceMode = !_htmlSourceMode;
+    _sourceMode = !_sourceMode;
 
-    if (_htmlSourceMode) {
-        source.value = editor.innerHTML;
+    if (_sourceMode) {
+        source.value = _editorToText(editor);
         editor.style.display = 'none';
         source.style.display = '';
         if (btn) btn.classList.add('active');
     } else {
-        editor.innerHTML = source.value;
+        editor.innerHTML = '';
+        const textNode = document.createTextNode(source.value);
+        editor.appendChild(textNode);
         source.style.display = 'none';
         editor.style.display = '';
         if (btn) btn.classList.remove('active');
@@ -3128,11 +3118,8 @@ function submitPost() {
     const title = titleInput.value.trim();
     const source = document.getElementById('post-content-source');
     let content;
-    if (_htmlSourceMode && source) {
-        content = source.value.trim();
-        if (/<[a-zA-Z\/][^>]*>/.test(content)) {
-            content = escapeHtml(content);
-        }
+    if (_sourceMode && source) {
+        content = escapeHtml(source.value.trim());
     } else {
         content = escapeHtml(_editorToText(editor).trim());
     }
