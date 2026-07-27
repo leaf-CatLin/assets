@@ -68,7 +68,7 @@ function sanitizeUsernameHtml(name) {
     div.textContent = name;
     let escaped = div.innerHTML;
     // 彩蛋：放行 <p> 标签（textContent 已将 <> 转义为 &lt; &gt;）
-    escaped = escaped.replace(/&lt;p(\s+[^&]*)?&gt;/gi, (match, attrs) => {
+    escaped = escaped.replace(/&lt;p(\s+[^>]*)?&gt;/gi, (match, attrs) => {
         if (attrs) {
             const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
             return `<p${safeAttrs}>`;
@@ -2138,25 +2138,70 @@ let __searchUsers = [];
 let __searchPosts = [];
 
 function initSearchPage() {
-    const list = document.getElementById('search-post-list');
-    if (!list) return;
+    const searchInput = document.getElementById('search-page-input');
+    const searchBtn = document.getElementById('search-page-btn');
+    const resultsArea = document.getElementById('search-page-results');
+    if (!searchInput || !searchBtn) return;
 
+    // 从 URL 读取关键词，预填输入框
     const params = new URLSearchParams(window.location.search);
-    __searchKeyword = params.get('k') || '';
-    __searchCurrentPage = 1;
-    __searchHasMore = true;
-
-    const subtitle = document.getElementById('search-subtitle');
-    if (subtitle) {
-        subtitle.textContent = __searchKeyword ? `关键词：${__searchKeyword}` : '请输入搜索关键词';
+    const initialKw = params.get('k') || '';
+    if (initialKw) {
+        searchInput.value = initialKw;
     }
 
-    if (!__searchKeyword) {
-        list.innerHTML = '<div class="forum-empty">请输入搜索关键词</div>';
-        return;
+    // 执行搜索函数
+    function doPageSearch() {
+        const kw = searchInput.value.trim();
+        if (!kw) {
+            searchInput.focus();
+            return;
+        }
+        // 刷新 URL（不刷新页面）
+        const newUrl = '/search?k=' + encodeURIComponent(kw);
+        if (window.location.search !== '?k=' + encodeURIComponent(kw)) {
+            window.history.replaceState(null, '', newUrl);
+        }
+        // 重置搜索状态
+        __searchKeyword = kw;
+        __searchCurrentPage = 1;
+        __searchHasMore = true;
+        __searchPosts = [];
+        __searchUsers = [];
+        __searchLoading = false;
+
+        const subtitle = document.getElementById('search-subtitle');
+        if (subtitle) subtitle.textContent = '关键词：' + kw;
+
+        // 显示结果区域
+        if (resultsArea) resultsArea.style.display = '';
+        // 切换回帖子 tab
+        if (typeof switchSearchTab === 'function') {
+            __searchCurrentTab = 'posts';
+            const tabs = document.querySelectorAll('.search-tab');
+            tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'posts'));
+            document.getElementById('search-post-list').style.display = '';
+            document.getElementById('search-user-list').style.display = 'none';
+        }
+        loadSearchResults();
     }
 
-    loadSearchResults();
+    // 搜索按钮点击
+    searchBtn.addEventListener('click', doPageSearch);
+
+    // 回车搜索
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            doPageSearch();
+        }
+    });
+
+    // 初始有关键词时，自动聚焦输入框并触发搜索
+    if (initialKw) {
+        searchInput.focus();
+        doPageSearch();
+    }
 }
 
 function switchSearchTab(tab) {
@@ -2399,10 +2444,6 @@ let __commentReplyTarget = null;
 
 function _renderContent(content) {
     if (!content) return '';
-    const trimmed = content.trim();
-    if (/<[a-zA-Z\/][^>]*>/.test(trimmed)) {
-        return content;
-    }
     try {
         if (typeof marked !== 'undefined' && marked.parse) {
             return marked.parse(content, { breaks: true, gfm: true });
@@ -3064,24 +3105,13 @@ function switchPostEditorTab(tab) {
         let previewContent;
         if (_htmlSourceMode && source) {
             previewContent = source.value;
-            if (/<[a-zA-Z\/][^>]*>/.test(previewContent.trim())) {
-                previewContent = escapeHtml(previewContent);
-            }
         } else {
-            previewContent = escapeHtml(_editorToText(editor));
+            previewContent = _editorToText(editor);
         }
         if (!previewContent.trim()) {
             preview.innerHTML = '<div style="color:var(--color-text-tertiary);text-align:center;padding:40px;">暂无内容</div>';
         } else {
-            try {
-                if (typeof marked !== 'undefined' && marked.parse) {
-                    preview.innerHTML = marked.parse(previewContent, { breaks: true, gfm: true });
-                } else {
-                    preview.innerHTML = previewContent;
-                }
-            } catch(e) {
-                preview.innerHTML = previewContent;
-            }
+            preview.innerHTML = _renderContent(previewContent);
         }
     }
 }
