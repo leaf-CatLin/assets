@@ -64,23 +64,44 @@ function initLazyLoad(container) {
 }
 
 function sanitizeUsernameHtml(name) {
+    if (!name) return '';
+    const token = '|[TIME]';
+    const idx = name.indexOf(token);
+    if (idx === -1) {
+        // 无 |[TIME] token：旧逻辑 → 转义后向后兼容旧 <p> 彩蛋
+        const div = document.createElement('div');
+        div.textContent = name;
+        let escaped = div.innerHTML;
+        escaped = escaped.replace(/&lt;p((?:(?!&gt;).)*)&gt;/gi, (match, attrs) => {
+            if (attrs) {
+                const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+                return `<p${safeAttrs}>`;
+            }
+            return '<p>';
+        });
+        escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
+        return escaped;
+    }
+    // 新格式：按 |[TIME] 分割，文字部分安全转义，token 转为 |<p class="TimeWithUserNameAPI"></p>
+    const parts = name.split(token);
     const div = document.createElement('div');
-    div.textContent = name;
-    let escaped = div.innerHTML;
-    // 彩蛋：放行 <p> 标签（textContent 已将 <> 转义为 &lt; &gt;）
-    escaped = escaped.replace(/&lt;p(\s+[^>]*)?&gt;/gi, (match, attrs) => {
-        if (attrs) {
-            const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-            return `<p${safeAttrs}>`;
+    let result = '';
+    for (let i = 0; i < parts.length; i++) {
+        div.textContent = parts[i];
+        result += div.innerHTML;
+        if (i < parts.length - 1) {
+            result += '|<p class="TimeWithUserNameAPI"></p>';
         }
-        return '<p>';
-    });
-    escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
-    return escaped;
+    }
+    return result;
 }
 
 function stripEasterEgg(name) {
-    return name.replace(/<p[^>]*>/gi, '').replace(/<\/p>/gi, '');
+    return name
+        .replace(/\|\[TIME\]/g, '')          // 新格式 |[TIME]
+        .replace(/\|<p/gi, '<p')              // 兼容 |<p 格式
+        .replace(/<p[^>]*>/gi, '')            // 旧格式 <p>（向后兼容）
+        .replace(/<\/p>/gi, '');              // 旧格式 </p>（向后兼容）
 }
 
 function getUserPrefixBadge(userId) {
