@@ -63,6 +63,13 @@ function initLazyLoad(container) {
     }
 }
 
+/**
+ * 将用户名转为安全的 HTML 字符串（XSS 安全）。
+ * 用于模板字面量/字符串拼接构建 HTML 的场景（如 innerHTML 模板）。
+ * 文字部分通过 textContent 转义后嵌入 HTML，
+ * |[TIME] token 转为 |<p class="TimeWithUserNameAPI"></p>。
+ * 直接 DOM 注入请使用 setUsernameElement()（文字部分用 textContent，不经过 innerHTML）。
+ */
 function sanitizeUsernameHtml(name) {
     if (!name) return '';
     const token = '|[TIME]';
@@ -94,6 +101,53 @@ function sanitizeUsernameHtml(name) {
         }
     }
     return result;
+}
+
+/**
+ * 将用户名安全地注入到 DOM 元素中。
+ * 文字部分使用 textContent 注入（不以 HTML 方式注入），
+ * |[TIME] token 作为 HTML 注入为 |<p class="TimeWithUserNameAPI"></p>。
+ * 旧格式 <p> 彩蛋标签向后兼容。
+ */
+function setUsernameElement(el, name) {
+    if (!el) return;
+    if (!name) { el.textContent = ''; return; }
+
+    const token = '|[TIME]';
+    const div = document.createElement('div');
+
+    // 新格式：|[TIME] token
+    if (name.includes(token)) {
+        el.innerHTML = '';
+        const parts = name.split(token);
+        for (let i = 0; i < parts.length; i++) {
+            div.textContent = parts[i];
+            if (div.textContent) {
+                el.appendChild(document.createTextNode(div.textContent));
+            }
+            if (i < parts.length - 1) {
+                el.insertAdjacentHTML('beforeend', '|<p class="TimeWithUserNameAPI"></p>');
+            }
+        }
+        return;
+    }
+
+    // 无 |[TIME] token：转义后向后兼容旧 <p> 彩蛋
+    div.textContent = name;
+    let escaped = div.innerHTML;
+    escaped = escaped.replace(/&lt;p((?:(?!&gt;).)*)&gt;/gi, (match, attrs) => {
+        if (attrs) {
+            const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+            return `<p${safeAttrs}>`;
+        }
+        return '<p>';
+    });
+    escaped = escaped.replace(/&lt;\/p&gt;/gi, '</p>');
+    // 解析为 DOM 节点（已转义，仅 <p> 标签被保留）
+    div.innerHTML = escaped;
+    while (div.firstChild) {
+        el.appendChild(div.firstChild);
+    }
 }
 
 function stripEasterEgg(name) {
@@ -142,7 +196,7 @@ function loadUserInfo() {
         try {
             const u = JSON.parse(cached);
             document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${u.avatar}">`;
-            document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(u.name);
+            setUsernameElement(document.getElementById('user-name'), u.name);
             document.getElementById('UserInfo').href = `/users/${u.id}`;
             UserId = u.id;
             return Promise.resolve();
@@ -154,7 +208,7 @@ function loadUserInfo() {
             if (data.success && data.user) {
                 const user = data.user;
                 document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${user.avatar}">`;
-                document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(user.name);
+                setUsernameElement(document.getElementById('user-name'), user.name);
                 document.getElementById('UserInfo').href = `/users/${user.id}`;
                 UserId = user.id;
                 try { sessionStorage.setItem('userInfo', JSON.stringify({ id: user.id, name: user.name, avatar: user.avatar })); } catch(_) {}
@@ -440,7 +494,7 @@ function UserInfoGet(UserId) {
 }
 function SetUserInfoWithHeaderUserInfo(UserName, Useravater, UserID) {
     document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${Useravater}">`
-    document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(UserName);
+    setUsernameElement(document.getElementById('user-name'), UserName);
     document.getElementById('UserInfo').href = `/users/${UserID}`
 }
 
@@ -1098,7 +1152,7 @@ function SaveUserProfileEdit() {
                 const introPageEl = document.getElementById('user-profile-intro');
                 const avatarPageEl = document.getElementById('user-profile-avatar-img');
                 if (namePageEl) {
-                    namePageEl.innerHTML = sanitizeUsernameHtml(__profileCurrentUser.name || '');
+                    setUsernameElement(namePageEl, __profileCurrentUser.name || '');
                 }
                 if (genderEl) {
                     genderEl.innerHTML = `<i class="fa ${__profileGenderIcon(__profileCurrentUser.gender)}"></i> ${__profileGenderText(__profileCurrentUser.gender)}`;
@@ -1114,7 +1168,7 @@ function SaveUserProfileEdit() {
                 }
                 const headerNameEl = document.getElementById('user-name');
                 if (headerNameEl && hasName) {
-                    headerNameEl.innerHTML = sanitizeUsernameHtml(__profileCurrentUser.name || '');
+                    setUsernameElement(headerNameEl, __profileCurrentUser.name || '');
                 }
                 const headerAvatarEl = document.getElementById('user-avatar');
                 if (headerAvatarEl && hasAvatar) {
@@ -1174,7 +1228,7 @@ function loadUserProfileInfo(userId) {
             const stats = data.stats;
 
             if (avatarEl) avatarEl.src = user.avatar;
-            if (nameEl) nameEl.innerHTML = sanitizeUsernameHtml(user.name);
+            if (nameEl) setUsernameElement(nameEl, user.name);
 
             if (prefixBadgeEl) {
                 prefixBadgeEl.className = 'prefix-badge';
