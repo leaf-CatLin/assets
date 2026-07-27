@@ -116,6 +116,17 @@ function loadGetHtml() {
 }
 
 function loadUserInfo() {
+    const cached = sessionStorage.getItem('userInfo');
+    if (cached) {
+        try {
+            const u = JSON.parse(cached);
+            document.getElementById('user-avatar').innerHTML = `<img alt="UserAvaterDOM" src="${u.avatar}">`;
+            document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(u.name);
+            document.getElementById('UserInfo').href = `/users/${u.id}`;
+            UserId = u.id;
+            return Promise.resolve();
+        } catch (_) { sessionStorage.removeItem('userInfo'); }
+    }
     return fetch('/api/user/info', { credentials: 'same-origin' })
         .then(res => res.json())
         .then(data => {
@@ -125,17 +136,20 @@ function loadUserInfo() {
                 document.getElementById('user-name').innerHTML = sanitizeUsernameHtml(user.name);
                 document.getElementById('UserInfo').href = `/users/${user.id}`;
                 UserId = user.id;
+                try { sessionStorage.setItem('userInfo', JSON.stringify({ id: user.id, name: user.name, avatar: user.avatar })); } catch(_) {}
             } else {
                 document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
                 document.getElementById('user-name').textContent = '登录';
                 document.getElementById('UserInfo').href = '/login';
                 UserId = undefined;
+                sessionStorage.removeItem('userInfo');
             }
         })
         .catch(() => {
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
             document.getElementById('user-name').textContent = '登录';
             document.getElementById('UserInfo').href = '/login';
+            UserId = undefined;
         });
 }
 
@@ -144,6 +158,7 @@ function handleLogout() {
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
         .then(() => {
             UserId = undefined;
+            sessionStorage.removeItem('userInfo');
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
             document.getElementById('user-name').textContent = '登录';
             document.getElementById('UserInfo').href = '/login';
@@ -157,6 +172,7 @@ function handleLogout() {
         })
         .catch(() => {
             UserId = undefined;
+            sessionStorage.removeItem('userInfo');
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
             document.getElementById('user-name').textContent = '登录';
             document.getElementById('UserInfo').href = '/login';
@@ -1480,18 +1496,39 @@ function Action(){
     const searchInput = document.getElementById('search_input');
     const searchBtn = document.getElementById('search_button');
     if (searchInput && searchBtn) {
+        const search = document.getElementById('search');
         const doSearch = function() {
             const kw = searchInput.value.trim();
             if (kw) {
+                if (search) search.classList.remove('search-expanded');
                 window.location.href = '/search?k=' + encodeURIComponent(kw);
             }
         };
-        searchBtn.addEventListener('click', doSearch);
+        searchBtn.addEventListener('click', function(e) {
+            if (window.innerWidth <= 500) {
+                if (search && !search.classList.contains('search-expanded')) {
+                    e.preventDefault();
+                    search.classList.add('search-expanded');
+                    searchInput.focus();
+                    return;
+                }
+            }
+            doSearch();
+        });
         searchInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 doSearch();
             }
+            if (e.key === 'Escape') {
+                if (search) search.classList.remove('search-expanded');
+                searchInput.blur();
+            }
+        });
+        searchInput.addEventListener('blur', function() {
+            setTimeout(function() {
+                if (search) search.classList.remove('search-expanded');
+            }, 200);
         });
     }
 }
@@ -2785,7 +2822,7 @@ function renderComment(c, parentMap, isReply = false) {
         replyHtml = `<div class="comment-reply-to">回复 <a href="/users/${escapeHtml(parent.user_id)}" class="Username">${sanitizeUsernameHtml(parent.user_name || '匿名')}${getUserPrefixBadge(parent.user_id)}</a></div>`;
     }
 
-    const replyBtn = isReply ? '' : `<button class="comment-reply-btn" data-comment-id="${c.id || ''}" data-user-name="${escapeHtml(c.user_name || '匿名')}"><i class="fa fa-reply"></i> 回复</button>`;
+    const replyBtn = `<button class="comment-reply-btn" data-comment-id="${c.id || ''}" data-user-name="${escapeHtml(c.user_name || '匿名')}"><i class="fa fa-reply"></i> 回复</button>`;
     const deleteBtn = (typeof UserId !== 'undefined' && UserId && c.user_id === UserId) ? `<button class="comment-delete-btn" onclick="deleteComment('${c.id || ''}')" title="删除"><i class="fa fa-trash-o"></i></button>` : '';
 
     return `
@@ -2900,7 +2937,8 @@ function insertFormat(type) {
     const selection = window.getSelection();
     if (!selection.rangeCount) return;
     const range = selection.getRangeAt(0);
-    const selectedText = range.toString() || '输入内容';
+    const selectedText = range.toString();
+    if (!selectedText) return;
 
     let html = '';
     switch (type) {
@@ -3204,6 +3242,98 @@ function initForumPages() {
     initSearchPage();
 }
 
+function loadNotifications() {
+    const btn = document.getElementById('notificationBtn');
+    const badge = document.getElementById('notificationBadge');
+    const list = document.getElementById('notificationList');
+    const panel = document.getElementById('notificationPanel');
+    if (!btn || !list || !badge || !panel) return;
+
+    if (!UserId) {
+        badge.style.display = 'none';
+        return;
+    }
+
+    fetch('/api/users/me/replies?page_size=10')
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) return;
+            list.innerHTML = '';
+            const replies = data.replies || [];
+            const total = data.total || 0;
+
+            if (total > 0) {
+                badge.textContent = total > 99 ? '99+' : total;
+                badge.style.display = '';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            if (replies.length === 0) {
+                list.innerHTML = '<div class="notification-empty">暂无回复通知</div>';
+                return;
+            }
+
+            replies.forEach(function(r) {
+                const time = r.reply_created_at ? r.reply_created_at.split(' ')[0] : '';
+                const item = document.createElement('div');
+                item.className = 'notification-item';
+                item.setAttribute('data-post-id', r.post_id || '');
+                item.innerHTML =
+                    '<div class="notification-item-avatar">' +
+                        (r.replier_avatar ? '<img src="' + r.replier_avatar + '" alt="a">' : '<i class="fa fa-user"></i>') +
+                    '</div>' +
+                    '<div class="notification-item-body">' +
+                        '<div><span class="replier-name">' + sanitizeUsernameHtml(r.replier_name || '匿名') + '</span> 回复了你</div>' +
+                        '<div class="reply-preview">' + sanitizeUsernameHtml(r.reply_content || '') + '</div>' +
+                        '<div class="post-title-ref">帖子：' + sanitizeUsernameHtml(r.post_title || '') + '</div>' +
+                    '</div>' +
+                    '<div class="notification-item-time">' + time + '</div>';
+                item.addEventListener('click', function() {
+                    const pid = this.getAttribute('data-post-id');
+                    if (pid) {
+                        panel.classList.remove('show');
+                        window.location.href = '/posts/' + pid;
+                    }
+                });
+                list.appendChild(item);
+            });
+        })
+        .catch(function() {
+            list.innerHTML = '<div class="notification-empty">加载失败</div>';
+        });
+}
+
+function initNotifications() {
+    const btn = document.getElementById('notificationBtn');
+    const panel = document.getElementById('notificationPanel');
+    const closeBtn = document.getElementById('notificationClose');
+    if (!btn || !panel) return;
+
+    btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const isShow = panel.classList.contains('show');
+        panel.classList.toggle('show');
+        if (!isShow) {
+            loadNotifications();
+        }
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+            panel.classList.remove('show');
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        if (panel && panel.classList.contains('show') && !btn.contains(e.target) && !panel.contains(e.target)) {
+            panel.classList.remove('show');
+        }
+    });
+
+    loadNotifications();
+}
+
 loadUserInfo().then(() => {
     loadGetHtml().then(() => {
         initAuthPage();
@@ -3211,6 +3341,7 @@ loadUserInfo().then(() => {
         initUserProfilePage();
         initForumPages();
         initLive2DPage();
+        initNotifications();
         Action()
     });
 });

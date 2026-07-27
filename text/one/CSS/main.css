@@ -682,6 +682,25 @@ header{
         font-size: 18px;
         letter-spacing: 1px;
     }
+    #header #search.search-expanded {
+        max-width: 260px;
+        border-radius: 24px;
+        padding: 0 4px 0 12px;
+    }
+    #header #search.search-expanded label {
+        display: block;
+        flex: 1;
+    }
+    #header #search.search-expanded #search_input {
+        display: block;
+        width: 100%;
+        padding: 6px 8px;
+        font-size: 14px;
+    }
+    #header #search.search-expanded #search_button {
+        width: 32px;
+        height: 32px;
+    }
 }
 
 /* 小屏设备竖屏显示 */
@@ -2592,6 +2611,22 @@ input {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.user-profile-info h2 #user-profile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.user-profile-info h2 .prefix-badge-inline,
+.user-profile-info h2 .user-vip-icon,
+.user-profile-info h2 .email-verified-badge {
+    flex-shrink: 0;
 }
 
 .user-profile-info h2 button#user-profile-name,
@@ -3655,6 +3690,38 @@ input {
     border-radius: 4px;
     font-family: monospace;
     font-size: 13px;
+}
+
+.post-body-html pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    word-wrap: break-word;
+    max-width: 100%;
+    background: var(--color-bg-secondary);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--color-border-divider);
+}
+
+.post-body-html pre code {
+    background: none;
+    padding: 0;
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.post-body-html table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.post-body-html a {
+    word-break: break-all;
+    overflow-wrap: anywhere;
 }
 
 .post-actions {
@@ -4740,5 +4807,169 @@ input {
     .world-chat-input-bar button {
         padding: 8px 12px;
         font-size: 13px;
+    }
+}
+
+/* ========== 通知系统 ========== */
+.notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #ff4757;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    line-height: 16px;
+    border-radius: 8px;
+    text-align: center;
+    padding: 0 4px;
+    box-shadow: 0 2px 4px rgba(255,71,87,0.3);
+    animation: notificationPulse 2s infinite;
+}
+
+@keyframes notificationPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+}
+
+#notificationBtn {
+    position: relative;
+}
+
+.notification-panel {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 360px;
+    max-height: 480px;
+    background: var(--color-bg-card, #fff);
+    border: 1px solid var(--color-border-divider, #e0e0e0);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 9999;
+    overflow: hidden;
+    flex-direction: column;
+}
+
+.notification-panel.show {
+    display: flex;
+}
+
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border-divider, #e0e0e0);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary, #333);
+}
+
+.notification-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--color-text-secondary, #999);
+    padding: 0 4px;
+    line-height: 1;
+}
+
+.notification-close:hover {
+    color: var(--color-text-primary, #333);
+}
+
+.notification-list {
+    overflow-y: auto;
+    max-height: 400px;
+    padding: 8px 0;
+}
+
+.notification-loading,
+.notification-empty {
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--color-text-secondary, #999);
+    font-size: 13px;
+}
+
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--color-border-divider, #f0f0f0);
+}
+
+.notification-item:last-child {
+    border-bottom: none;
+}
+
+.notification-item:hover {
+    background: var(--color-bg-secondary, #f5f5f5);
+}
+
+.notification-item-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.notification-item-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.notification-item-body {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--color-text-primary, #333);
+    line-height: 1.4;
+}
+
+.notification-item-body .replier-name {
+    font-weight: 600;
+    color: var(--color-link, #4a90d9);
+}
+
+.notification-item-body .reply-preview {
+    color: var(--color-text-secondary, #666);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 2px;
+}
+
+.notification-item-body .post-title-ref {
+    color: var(--color-text-secondary, #999);
+    font-size: 12px;
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notification-item-time {
+    font-size: 11px;
+    color: var(--color-text-secondary, #bbb);
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 500px) {
+    .notification-panel {
+        width: calc(100vw - 32px);
+        right: -60px;
+        max-height: 70vh;
     }
 }
