@@ -79,10 +79,20 @@ function sanitizeUsernameHtml(name) {
         const div = document.createElement('div');
         div.textContent = name;
         let escaped = div.innerHTML;
+        // ⚠ 安全：只允许 class 属性，丢弃所有其他属性（包括 onclick 等事件处理器）
         escaped = escaped.replace(/&lt;p((?:(?!&gt;).)*)&gt;/gi, (match, attrs) => {
             if (attrs) {
-                const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-                return `<p${safeAttrs}>`;
+                const decoded = attrs
+                    .replace(/&quot;/g, '"')
+                    .replace(/&#39;/g, "'")
+                    .replace(/&gt;/g, '>')
+                    .replace(/&lt;/g, '<')
+                    .replace(/&amp;/g, '&');
+                const classMatch = decoded.match(/\bclass\s*=\s*"([^"]*)"/i);
+                if (classMatch) {
+                    // class 属性值是纯 CSS 类名，不会执行脚本
+                    return `<p class="${classMatch[1]}">`;
+                }
             }
             return '<p>';
         });
@@ -135,10 +145,19 @@ function setUsernameElement(el, name) {
     // 无 |[TIME] token：转义后向后兼容旧 <p> 彩蛋
     div.textContent = name;
     let escaped = div.innerHTML;
+    // ⚠ 安全：只允许 class 属性，丢弃所有其他属性（包括 onclick 等事件处理器）
     escaped = escaped.replace(/&lt;p((?:(?!&gt;).)*)&gt;/gi, (match, attrs) => {
         if (attrs) {
-            const safeAttrs = attrs.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-            return `<p${safeAttrs}>`;
+            const decoded = attrs
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/&gt;/g, '>')
+                .replace(/&lt;/g, '<')
+                .replace(/&amp;/g, '&');
+            const classMatch = decoded.match(/\bclass\s*=\s*"([^"]*)"/i);
+            if (classMatch) {
+                return `<p class="${classMatch[1]}">`;
+            }
         }
         return '<p>';
     });
