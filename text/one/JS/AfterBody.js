@@ -205,6 +205,19 @@ function getCookie(name) {
     return undefined;
 }
 
+/**
+ * 统一 fetch 封装：自动携带同源 cookie（session），自动设置 JSON Content-Type。
+ * 所有 API 请求必须使用此函数，避免 credentials 遗漏导致"请先登录"问题。
+ * 用法与原生 fetch 完全一致，可直接替换。
+ */
+function apiFetch(url, options) {
+    var opts = Object.assign({ credentials: 'same-origin' }, options || {});
+    if (opts.body && !(opts.body instanceof FormData) && (!opts.headers || !opts.headers['Content-Type'])) {
+        opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    }
+    return fetch(url, opts);
+}
+
 let UserId = getCookie("user_id")
 
 function loadGetHtml() {
@@ -223,7 +236,7 @@ function loadUserInfo() {
             return Promise.resolve();
         } catch (_) { sessionStorage.removeItem('userInfo'); }
     }
-    return fetch('/api/user/info', { credentials: 'same-origin' })
+    return apiFetch('/api/user/info')
         .then(res => res.json())
         .then(data => {
             if (data.success && data.user) {
@@ -251,7 +264,7 @@ function loadUserInfo() {
 
 function handleLogout() {
     if (!confirm('确定要退出登录吗？')) return;
-    fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
+    apiFetch('/api/logout', { method: 'POST' })
         .then(() => {
             UserId = undefined;
             sessionStorage.removeItem('userInfo');
@@ -548,7 +561,7 @@ function UpdataWindowsCardWithCenterSreen(HTML){
 }
 
 function Easter_Egg(){
-    fetch("/Easter-Egg")
+    apiFetch("/Easter-Egg")
         .then(r => r.json())
         .then(data => {
             let Easter_Egg_ID = data["ID"]
@@ -662,10 +675,8 @@ function handleLogin() {
         return;
     }
 
-    fetch('/api/login', {
+    apiFetch('/api/login', {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name, password: password, remember: remember })
     })
     .then(res => res.json())
@@ -713,10 +724,8 @@ function handleRegister() {
         return;
     }
 
-    fetch('/api/register', {
+    apiFetch('/api/register', {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name, email: email, password: password, code: code })
     })
     .then(res => res.json())
@@ -1048,9 +1057,8 @@ function __uploadAvatarFile(file) {
         uploadArea.style.display = 'flex';
     }
     document.getElementById('avatar-upload-preview').style.display = 'none';
-    fetch('/api/user/avatar/upload', {
+    apiFetch('/api/user/avatar/upload', {
         method: 'POST',
-        credentials: 'same-origin',
         body: formData
     })
     .then(r => r.json())
@@ -1204,10 +1212,8 @@ function SaveUserProfileEdit() {
             return;
         }
         const Info = tasks[idx];
-        fetch('/api/users/change', {
+        apiFetch('/api/users/change', {
             method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ Info })
         })
         .then(r => r.json())
@@ -1241,7 +1247,7 @@ function loadUserProfileInfo(userId) {
     const totalLikesEl = document.getElementById('user-total-likes');
     const totalViewsEl = document.getElementById('user-total-views');
 
-    fetch(`/api/users/${userId}/info`)
+    apiFetch(`/api/users/${userId}/info`)
         .then(res => res.json())
         .then(data => {
             if (!data.success) {
@@ -1349,7 +1355,7 @@ function loadUserProfilePosts(userId) {
 
     postsListEl.innerHTML = '<p class="loading-text">加载中...</p>';
 
-    fetch(`/api/users/${userId}/posts?page=1&page_size=20`)
+    apiFetch(`/api/users/${userId}/posts?page=1&page_size=20`)
         .then(res => res.json())
         .then(data => {
             if (!data.success) {
@@ -1539,13 +1545,9 @@ window.addEventListener('beforeunload', () => {
 
 function UpdataUserProfileGender(NEW){
     if (["0", "1", "2"].includes(NEW)){
-        fetch("/api/users/change",{
+        apiFetch("/api/users/change",{
             method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            },
+            headers: { 'Accept': 'application/json' },
             body: JSON.stringify({
                 'Info': {
                     "gender": NEW
@@ -1701,7 +1703,7 @@ function __getWorldAvatar(senderId, callback) {
         return;
     }
     __worldAvatarLoading[senderId] = true;
-    fetch(`/api/users/${senderId}/info`)
+    apiFetch(`/api/users/${senderId}/info`)
         .then(res => res.json())
         .then(data => {
             const avatar = (data && data.user && data.user.avatar) ? data.user.avatar : null;
@@ -1923,7 +1925,7 @@ function __worldBindActivityListeners() {
 }
 
 function FetchWorldMessages() {
-    fetch('/api/World/ALL')
+    apiFetch('/api/World/ALL')
         .then(res => res.json())
         .then(data => { WriteInWorldDom(data); })
         .catch(() => {});
@@ -2057,12 +2059,11 @@ function SendWorldMessage() {
     __worldLastSendTime = now;
     const sendBtn = document.getElementById('world-chat-send');
     if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发送中'; }
-    fetch('/api/World/Send', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: content, parent_id: __worldReplyTarget })
-    })
+    apiFetch('/api/World/Send', {
+		method: 'POST',
+		headers: { 'Accept': 'application/json' },
+		body: JSON.stringify({ content: content, parent_id: __worldReplyTarget })
+	})
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2178,7 +2179,7 @@ function loadForumPosts() {
     let url = `/api/posts?page=${__forumCurrentPage}&page_size=20`;
     if (category) url += `&category=${encodeURIComponent(category)}`;
 
-    fetch(url)
+    apiFetch(url)
         .then(res => res.json())
         .then(data => {
             if (!data.success || !data.posts) {
@@ -2337,7 +2338,7 @@ function loadSearchResults() {
 
     let url = `/api/search?k=${encodeURIComponent(__searchKeyword)}&page=${__searchCurrentPage}&page_size=20`;
 
-    fetch(url)
+    apiFetch(url)
         .then(res => res.json())
         .then(data => {
             if (!data.success) {
@@ -2526,7 +2527,7 @@ function initPostDetailPage() {
     __postLiked = false;
     __postFavorited = false;
 
-    fetch(`/api/posts/${__currentPostId}`)
+    apiFetch(`/api/posts/${__currentPostId}`)
         .then(res => res.json())
         .then(data => {
             if (!data.success) {
@@ -2764,7 +2765,7 @@ function togglePostLike() {
         return;
     }
 
-    fetch(`/api/posts/${__currentPostId}/like`, { method: 'POST', credentials: 'same-origin' })
+    apiFetch(`/api/posts/${__currentPostId}/like`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2789,7 +2790,7 @@ function togglePostFavorite() {
         return;
     }
 
-    fetch(`/api/posts/${__currentPostId}/favorite`, { method: 'POST', credentials: 'same-origin' })
+    apiFetch(`/api/posts/${__currentPostId}/favorite`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2849,10 +2850,8 @@ function submitReport(postId) {
     }
     const detailEl = document.getElementById('report-detail');
     const detail = detailEl ? detailEl.value.trim() : '';
-    fetch(`/api/posts/${postId}/report`, {
+    apiFetch(`/api/posts/${postId}/report`, {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: selected.value, detail: detail })
     })
     .then(res => res.json())
@@ -2884,7 +2883,7 @@ function toggleFollowUser(userId) {
         window.location.href = '/login';
         return;
     }
-    fetch(`/api/users/${userId}/follow`, { method: 'POST', credentials: 'same-origin' })
+    apiFetch(`/api/users/${userId}/follow`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2913,9 +2912,8 @@ function toggleFollowUser(userId) {
 function deletePost(postId) {
     if (!postId || !UserId) return;
     if (!confirm('确定要删除这篇帖子吗？删除后无法恢复。')) return;
-    fetch(`/api/posts/${postId}/delete`, {
-        method: 'POST',
-        credentials: 'same-origin'
+    apiFetch(`/api/posts/${postId}/delete`, {
+        method: 'POST'
     })
         .then(res => res.json())
         .then(data => {
@@ -2932,9 +2930,8 @@ function deletePost(postId) {
 function deleteComment(commentId) {
     if (!commentId || !UserId) return;
     if (!confirm('确定要删除这条评论吗？')) return;
-    fetch(`/api/comments/${commentId}/delete`, {
-        method: 'POST',
-        credentials: 'same-origin'
+    apiFetch(`/api/comments/${commentId}/delete`, {
+        method: 'POST'
     })
         .then(res => res.json())
         .then(data => {
@@ -3012,10 +3009,8 @@ function submitComment() {
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '发送中'; }
 
     const parentId = __commentReplyTarget;
-    fetch(`/api/posts/${__currentPostId}/comments/create`, {
+    apiFetch(`/api/posts/${__currentPostId}/comments/create`, {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: content, parent_id: parentId })
     })
         .then(res => res.json())
@@ -3126,10 +3121,8 @@ function submitPost() {
     const btn = document.getElementById('post-submit-btn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发布中'; }
 
-    fetch('/api/posts/create', {
+    apiFetch('/api/posts/create', {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             title: title,
             content: content,
@@ -3169,7 +3162,7 @@ function loadHomeFavorites() {
         section.style.display = 'none';
         return;
     }
-    fetch(`/api/users/${UserId}/favorites?page=1&page_size=10`)
+    apiFetch(`/api/users/${UserId}/favorites?page=1&page_size=10`)
         .then(res => res.json())
         .then(data => {
             if (!data.success || !data.posts || data.posts.length === 0) {
@@ -3210,7 +3203,7 @@ function loadHomePosts(forceRefresh) {
         if (icon) icon.classList.add('fa-spin');
     }
 
-    fetch('/api/posts/random')
+    apiFetch('/api/posts/random')
         .then(res => res.json())
         .then(data => {
             if (!data.success || !data.posts) {
