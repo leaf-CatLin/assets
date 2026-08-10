@@ -268,6 +268,8 @@ function handleLogout() {
         .then(() => {
             UserId = undefined;
             sessionStorage.removeItem('userInfo');
+            // 清掉后端下发的前端可读 user_id cookie（path=/）
+            try { document.cookie = 'user_id=; Path=/; Max-Age=0; SameSite=Lax;'; } catch(_) {}
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
             document.getElementById('user-name').textContent = '登录';
             document.getElementById('UserInfo').href = '/login';
@@ -282,6 +284,7 @@ function handleLogout() {
         .catch(() => {
             UserId = undefined;
             sessionStorage.removeItem('userInfo');
+            try { document.cookie = 'user_id=; Path=/; Max-Age=0; SameSite=Lax;'; } catch(_) {}
             document.getElementById('user-avatar').innerHTML = '<i class="fa fa-user"></i>';
             document.getElementById('user-name').textContent = '登录';
             document.getElementById('UserInfo').href = '/login';
@@ -1248,11 +1251,25 @@ function loadUserProfileInfo(userId) {
     const totalViewsEl = document.getElementById('user-total-views');
 
     apiFetch(`/api/users/${userId}/info`)
-        .then(res => res.json())
+        .then(res => {
+            const needLogin = res.status === 401;
+            return res.json().then(data => {
+                data.__needLogin = needLogin || (data.message && /登录/.test(data.message));
+                return data;
+            });
+        })
         .then(data => {
             if (!data.success) {
-                if (nameEl) nameEl.innerText = '用户不存在';
-                window.location.href = "/login"
+                if (data.__needLogin) {
+                    // 真的是需要登录：清本地假登录态并跳转
+                    UserId = undefined;
+                    try { sessionStorage.removeItem('userInfo'); } catch(_) {}
+                    try { document.cookie = 'user_id=; Path=/; Max-Age=0; SameSite=Lax;'; } catch(_) {}
+                    window.location.href = "/login";
+                    return;
+                }
+                // 其他错误（用户不存在/被删除等）只显示提示，不跳登录 — 避免用户不存在时被误送登录页
+                if (nameEl) nameEl.innerText = data.message || '用户不存在';
                 return;
             }
             const user = data.user;
@@ -2879,15 +2896,27 @@ function sharePost() {
 }
 
 function toggleFollowUser(userId) {
-    if (!userId || !UserId) {
-        window.location.href = '/login';
-        return;
+    if (!userId) return;
+    // 不再用前端的 UserId 预判登录态：session 才是真相。
+    // 直接发 API，后端说要登录再跳，避免"前端判断未登录但实际已登录"的误跳转
+    const btn = document.getElementById('user-follow-btn');
+    if (btn) {
+        try {
+            btn.setAttribute('disabled', 'disabled');
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+        } catch(_) {}
     }
     apiFetch(`/api/users/${userId}/follow`, { method: 'POST' })
-        .then(res => res.json())
+        .then(res => {
+            const needLogin = res.status === 401;
+            return res.json().then(data => {
+                data.__needLogin = needLogin || (data.message && /登录/.test(data.message));
+                return data;
+            });
+        })
         .then(data => {
             if (data.success) {
-                const btn = document.getElementById('user-follow-btn');
                 if (btn) {
                     if (data.following) {
                         btn.classList.add('following');
@@ -2902,15 +2931,27 @@ function toggleFollowUser(userId) {
                     let count = parseInt(followerEl.innerText, 10) || 0;
                     followerEl.innerText = data.following ? count + 1 : Math.max(count - 1, 0);
                 }
-            } else if (data.message && /登录/.test(data.message)) {
+            } else if (data.__needLogin) {
+                // 真的需要登录：把前端本地所有"我以为我登录了"的缓存都清掉
                 UserId = undefined;
                 try { sessionStorage.removeItem('userInfo'); } catch (_) {}
+                try { document.cookie = 'user_id=; Path=/; Max-Age=0; SameSite=Lax;'; } catch(_) {}
                 window.location.href = '/login';
+                return;
             } else {
                 alert(data.message || '操作失败');
             }
         })
-        .catch(() => alert('网络错误'));
+        .catch(() => alert('网络错误'))
+        .finally(() => {
+            if (btn) {
+                try {
+                    btn.removeAttribute('disabled');
+                    btn.style.opacity = '';
+                    btn.style.pointerEvents = '';
+                } catch(_) {}
+            }
+        });
 }
 
 function deletePost(postId) {
