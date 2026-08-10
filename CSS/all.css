@@ -2177,3 +2177,40 @@ input {
     color: #7a8468;
     font-size: 13px
 }
+
+/* ============================================================
+   AboutMe 个人介绍页面样式
+   ============================================================ */
+
+.aboutme-panels {
+    max-width: 820px;
+    margin: 20px auto 40px;
+    padding: 0 20px;
+    box-sizing: border-box;
+}
+
+.aboutme-panel {
+    background: rgba(150, 150, 150, 0.8);
+    border-radius: 8px;
+    padding: 10px 0;
+    margin-bottom: 10px;
+}
+
+.aboutme-panel-note {
+    background: rgba(150, 150, 150, 0.8);
+}
+
+.AboutMebutton {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.AboutMebutton:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
