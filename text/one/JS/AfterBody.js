@@ -664,6 +664,7 @@ function handleLogin() {
 
     fetch('/api/login', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name, password: password, remember: remember })
     })
@@ -714,6 +715,7 @@ function handleRegister() {
 
     fetch('/api/register', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name, email: email, password: password, code: code })
     })
@@ -1048,6 +1050,7 @@ function __uploadAvatarFile(file) {
     document.getElementById('avatar-upload-preview').style.display = 'none';
     fetch('/api/user/avatar/upload', {
         method: 'POST',
+        credentials: 'same-origin',
         body: formData
     })
     .then(r => r.json())
@@ -1203,6 +1206,7 @@ function SaveUserProfileEdit() {
         const Info = tasks[idx];
         fetch('/api/users/change', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ Info })
         })
@@ -1537,6 +1541,7 @@ function UpdataUserProfileGender(NEW){
     if (["0", "1", "2"].includes(NEW)){
         fetch("/api/users/change",{
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
@@ -2054,6 +2059,7 @@ function SendWorldMessage() {
     if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发送中'; }
     fetch('/api/World/Send', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: content, parent_id: __worldReplyTarget })
     })
@@ -2758,7 +2764,7 @@ function togglePostLike() {
         return;
     }
 
-    fetch(`/api/posts/${__currentPostId}/like`, { method: 'POST' })
+    fetch(`/api/posts/${__currentPostId}/like`, { method: 'POST', credentials: 'same-origin' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2783,7 +2789,7 @@ function togglePostFavorite() {
         return;
     }
 
-    fetch(`/api/posts/${__currentPostId}/favorite`, { method: 'POST' })
+    fetch(`/api/posts/${__currentPostId}/favorite`, { method: 'POST', credentials: 'same-origin' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2845,6 +2851,7 @@ function submitReport(postId) {
     const detail = detailEl ? detailEl.value.trim() : '';
     fetch(`/api/posts/${postId}/report`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: selected.value, detail: detail })
     })
@@ -2877,7 +2884,7 @@ function toggleFollowUser(userId) {
         window.location.href = '/login';
         return;
     }
-    fetch(`/api/users/${userId}/follow`, { method: 'POST' })
+    fetch(`/api/users/${userId}/follow`, { method: 'POST', credentials: 'same-origin' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -2907,7 +2914,8 @@ function deletePost(postId) {
     if (!postId || !UserId) return;
     if (!confirm('确定要删除这篇帖子吗？删除后无法恢复。')) return;
     fetch(`/api/posts/${postId}/delete`, {
-        method: 'POST'
+        method: 'POST',
+        credentials: 'same-origin'
     })
         .then(res => res.json())
         .then(data => {
@@ -2925,7 +2933,8 @@ function deleteComment(commentId) {
     if (!commentId || !UserId) return;
     if (!confirm('确定要删除这条评论吗？')) return;
     fetch(`/api/comments/${commentId}/delete`, {
-        method: 'POST'
+        method: 'POST',
+        credentials: 'same-origin'
     })
         .then(res => res.json())
         .then(data => {
@@ -3005,6 +3014,7 @@ function submitComment() {
     const parentId = __commentReplyTarget;
     fetch(`/api/posts/${__currentPostId}/comments/create`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: content, parent_id: parentId })
     })
@@ -3118,6 +3128,7 @@ function submitPost() {
 
     fetch('/api/posts/create', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             title: title,
