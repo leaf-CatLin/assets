@@ -2902,6 +2902,10 @@ function toggleFollowUser(userId) {
                     let count = parseInt(followerEl.innerText, 10) || 0;
                     followerEl.innerText = data.following ? count + 1 : Math.max(count - 1, 0);
                 }
+            } else if (data.message && /登录/.test(data.message)) {
+                UserId = undefined;
+                try { sessionStorage.removeItem('userInfo'); } catch (_) {}
+                window.location.href = '/login';
             } else {
                 alert(data.message || '操作失败');
             }
