@@ -2839,16 +2839,6 @@ function showReportDialog(postId) {
         `<label class="report-reason-item"><input type="radio" name="report-reason" value="${r.value}"> ${r.label}</label>`
     ).join('');
     UpdataWindowsCardWithCenterSreen(`
-        <style>
-        .report-dialog h3 { margin-bottom: 12px; }
-        .report-reason-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-        .report-reason-item { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 0; }
-        .report-reason-item input { cursor: pointer; }
-        .report-detail-input { width: 100%; min-height: 60px; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-bg-item); color: var(--color-text-primary); font: inherit; resize: vertical; }
-        .report-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
-        .report-submit { padding: 6px 18px; border-radius: 6px; border: none; background: var(--color-primary); color: #fff; cursor: pointer; }
-        .report-cancel { padding: 6px 18px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-bg-item); color: var(--color-text-primary); cursor: pointer; }
-        </style>
         <h3><i class="fa fa-flag"></i> 举报帖子</h3>
         <div class="report-reason-list">${reasonHtml}</div>
         <textarea class="report-detail-input" id="report-detail" placeholder="补充说明（可选，最多500字）" maxlength="500"></textarea>
