@@ -2597,10 +2597,27 @@ function renderPostDetail(post, comments) {
     if (comments && comments.length > 0) {
         comments.forEach(c => {
             parentMap[c.id] = c;
-            if (c.parent_id) {
-                if (!replyMap[c.parent_id]) replyMap[c.parent_id] = [];
-                replyMap[c.parent_id].push(c);
+        });
+        // 将所有回复（含多级回复：子评论→孙评论…）全部归并到所属"根评论"下，
+        // 避免 parent_id 不指向根评论的回复在刷新后被遗漏
+        comments.forEach(c => {
+            if (!c.parent_id) return;
+            let rootId = c.parent_id;
+            let visited = 0;
+            while (parentMap[rootId] && parentMap[rootId].parent_id && visited < 50) {
+                rootId = parentMap[rootId].parent_id;
+                visited++;
             }
+            if (!replyMap[rootId]) replyMap[rootId] = [];
+            replyMap[rootId].push(c);
+        });
+        // 回复按 created_at 升序排列（折叠区为历史回复，可视区为最新2条）
+        Object.keys(replyMap).forEach(rootId => {
+            replyMap[rootId].sort((a, b) => {
+                const ta = a.created_at ? new Date(String(a.created_at).endsWith('Z') || /[+\-]\d{2}:\d{2}$/.test(String(a.created_at)) ? a.created_at : a.created_at + 'Z').getTime() : 0;
+                const tb = b.created_at ? new Date(String(b.created_at).endsWith('Z') || /[+\-]\d{2}:\d{2}$/.test(String(b.created_at)) ? b.created_at : b.created_at + 'Z').getTime() : 0;
+                return ta - tb;
+            });
         });
     }
 
@@ -2611,8 +2628,10 @@ function renderPostDetail(post, comments) {
             commentsHtml += renderComment(c, parentMap);
             const replies = replyMap[c.id];
             if (replies && replies.length > 0) {
-                const visibleReplies = replies.slice(0, 2).reverse();
-                const hiddenReplies = replies.slice(2).reverse();
+                const total = replies.length;
+                const visibleCount = Math.min(total, 2);
+                const visibleReplies = replies.slice(total - visibleCount, total);
+                const hiddenReplies = replies.slice(0, total - visibleCount);
                 let repliesHtml = '<div class="comment-replies">';
                 visibleReplies.forEach(r => {
                     repliesHtml += renderComment(r, parentMap, true);
