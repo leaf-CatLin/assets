@@ -1196,7 +1196,7 @@ function SaveUserProfileEdit() {
                     ageEl.innerHTML = `<i class="fa fa-birthday-cake"></i> ${__profileAgeDisplay(__profileCurrentUser.age)}`;
                 }
                 if (introPageEl) {
-                    introPageEl.innerHTML = __profileCurrentUser.intro ? __profileCurrentUser.intro : '这个人很懒，什么都没留下~';
+                    introPageEl.textContent = __profileCurrentUser.intro ? __profileCurrentUser.intro : '这个人很懒，什么都没留下~';
                 }
                 if (avatarPageEl && hasAvatar) {
                     avatarPageEl.src = __profileCurrentUser.avatar;
@@ -1304,7 +1304,7 @@ function loadUserProfileInfo(userId) {
             }
 
             if (introEl) {
-                introEl.innerHTML = user.intro ? user.intro : '这个人很懒，什么都没留下~';
+                introEl.textContent = user.intro ? user.intro : '这个人很懒，什么都没留下~';
             }
 
             if (genderEl) {
@@ -1629,7 +1629,9 @@ function Action(){
                 if (search && !search.classList.contains('search-expanded')) {
                     e.preventDefault();
                     search.classList.add('search-expanded');
-                    searchInput.focus();
+                    /* 延迟 focus，等 display:none → display:block 的重排完成后再聚焦，
+                       避免移动端浏览器因重排未完成导致输入字符反向 */
+                    setTimeout(function() { searchInput.focus(); }, 50);
                     return;
                 }
             }
