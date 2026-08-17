@@ -3320,12 +3320,23 @@ loadUserInfo().then(() => {
 let __live2dInstance = null;
 
 function updateLive2DProgress(text, percent) {
-    const fillEl = document.getElementById('live2d-progress-fill');
-    const textEl = document.getElementById('live2d-progress-text');
-    const percentEl = document.getElementById('live2d-progress-percent');
-    if (fillEl) fillEl.style.width = percent + '%';
-    if (textEl) textEl.textContent = text;
-    if (percentEl) percentEl.textContent = percent + '%';
+    try {
+        const fillEl = document.getElementById('live2d-progress-fill');
+        const textEl = document.getElementById('live2d-progress-text');
+        const percentEl = document.getElementById('live2d-progress-percent');
+        if (fillEl) fillEl.style.width = percent + '%';
+        if (textEl) textEl.textContent = text;
+        if (percentEl) percentEl.textContent = percent + '%';
+    } catch (e) { /* 进度更新不影响主流程，不应该触发 error 显示 */ }
+}
+
+function hideLive2DStatus() {
+    try {
+        const loadingEl = document.getElementById('live2d-loading');
+        const errorEl = document.getElementById('live2d-error');
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (errorEl) errorEl.style.display = 'none';
+    } catch (e) {}
 }
 
 function initLive2DPage() {
@@ -3349,24 +3360,30 @@ function initLive2DPage() {
     }
 
     function loadLive2DModel() {
+        // 进入加载流程前先把旧的失败提示清空，避免重进页面时残留
+        hideLive2DStatus();
         updateLive2DProgress('加载依赖库...', 0);
         loadLive2DLPK().then(() => {
             Live2DLPK.load(lpkUrl, wrapper, {
                 onProgress: updateLive2DProgress
             }).then(instance => {
                 __live2dInstance = instance;
+                // 加载成功 → 立即隐藏"加载失败"提示（不要等 300ms 后）
+                const errorEl = document.getElementById('live2d-error');
+                if (errorEl) errorEl.style.display = 'none';
                 setTimeout(() => {
-                    const loadingEl = document.getElementById('live2d-loading');
-                    const errorEl = document.getElementById('live2d-error');
-                    if (loadingEl) loadingEl.style.display = 'none';
-                    // 加载成功时强制隐藏"加载失败"提示，避免之前错误流程把它显示出来后残留
-                    if (errorEl) errorEl.style.display = 'none';
+                    // 进度层延迟 300ms 隐藏（给用户看清 100%）；
+                    // 同时再清一次失败提示，防止竞态
+                    hideLive2DStatus();
                 }, 300);
             }).catch(err => {
                 console.error('Live2D load error:', err);
                 showLive2DError();
             });
-        }).catch(showLive2DError);
+        }).catch(err => {
+            console.error('Live2D bootstrap error:', err);
+            showLive2DError();
+        });
     }
 
     if (document.readyState === 'loading') {
@@ -3377,8 +3394,10 @@ function initLive2DPage() {
 }
 
 function showLive2DError() {
-    const loadingEl = document.getElementById('live2d-loading');
-    const errorEl = document.getElementById('live2d-error');
-    if (loadingEl) loadingEl.style.display = 'none';
-    if (errorEl) errorEl.style.display = 'flex';
+    try {
+        const loadingEl = document.getElementById('live2d-loading');
+        const errorEl = document.getElementById('live2d-error');
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (errorEl) errorEl.style.display = 'flex';
+    } catch (e) {}
 }
