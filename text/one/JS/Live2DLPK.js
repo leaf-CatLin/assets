@@ -885,10 +885,7 @@ const Live2DLPK = (function () {
                         }
 
                         // 清理
-                        const oldDestroy = options && options.destroy;
-                        if (typeof oldDestroy === 'function') {
-                            // noop
-                        }
+                        // （options 是外层 loadLPK 的参数，此处闭包未使用，留注释以免误导后续扩展）
 
                         updateProgress('准备完成...', 100);
                         resolve(model);
