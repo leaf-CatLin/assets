@@ -3357,7 +3357,10 @@ function initLive2DPage() {
                 __live2dInstance = instance;
                 setTimeout(() => {
                     const loadingEl = document.getElementById('live2d-loading');
+                    const errorEl = document.getElementById('live2d-error');
                     if (loadingEl) loadingEl.style.display = 'none';
+                    // 加载成功时强制隐藏"加载失败"提示，避免之前错误流程把它显示出来后残留
+                    if (errorEl) errorEl.style.display = 'none';
                 }, 300);
             }).catch(err => {
                 console.error('Live2D load error:', err);
