@@ -4,7 +4,12 @@ const Live2DLPK = (function () {
     let _canvas = null;
     let _app = null;
     let _model = null;
+    let _modelBaseW = 0;
+    let _modelBaseH = 0;
     let _onProgress = null;
+    let _resizeTimer = null;
+    let _resizeObserver = null;
+    let _resizeListener = null;
 
     function md5Hash(str) {
         const rotateLeft = (value, shift) => (value << shift) | (value >>> (32 - shift));
@@ -723,10 +728,14 @@ const Live2DLPK = (function () {
                     .then(model => {
                         updateProgress('调整模型位置...', 95);
 
-                        const scale = Math.min(width / model.width, height / model.height) * 0.9;
-                        model.scale.set(scale);
+                        // 保存模型原始尺寸（未缩放），后续每次 resize 都基于原始尺寸重新计算，
+                        // 避免用已缩放的 model.width/height 再次套公式导致链式二次放大
+                        _modelBaseW = model.width;
+                        _modelBaseH = model.height;
+                        const baseScale = Math.min(width / _modelBaseW, height / _modelBaseH) * 0.9;
+                        model.scale.set(baseScale);
                         model.x = width / 2;
-                        model.y = height / 2 + (model.height * scale * 0.1);
+                        model.y = height / 2 + (_modelBaseH * baseScale * 0.1);
                         model.anchor.set(0.5, 0.5);
 
                         app.stage.addChild(model);
@@ -840,16 +849,46 @@ const Live2DLPK = (function () {
                         _canvas.addEventListener('mousedown', handleTap);
                         _canvas.addEventListener('touchstart', handleTap, { passive: false });
 
-                        window.addEventListener('resize', () => {
+                        function syncLayout() {
                             if (!_app || !_model) return;
                             const w = wrapper.clientWidth;
                             const h = wrapper.clientHeight;
+                            // 先同步画布 CSS 尺寸与渲染尺寸，避免 devicePixelRatio + resize
+                            // 导致 canvas 元素与 PIXI renderer 不一致
+                            if (_canvas) {
+                                _canvas.style.width = w + 'px';
+                                _canvas.style.height = h + 'px';
+                            }
                             app.renderer.resize(w, h);
-                            const s = Math.min(w / _model.width, h / _model.height) * 0.9;
+                            // 始终基于模型原始未缩放尺寸重新计算，
+                            // 防止用已缩放的 _model.width / _model.height 递归套公式导致每次 resize 都放大
+                            const s = Math.min(w / _modelBaseW, h / _modelBaseH) * 0.9;
                             _model.scale.set(s);
                             _model.x = w / 2;
-                            _model.y = h / 2 + (_model.height * s * 0.1);
-                        });
+                            _model.y = h / 2 + (_modelBaseH * s * 0.1);
+                        }
+
+                        _resizeListener = () => {
+                            // 节流：避免 resize 高频触发（F12 打开/关闭会多次）造成抖动
+                            if (_resizeTimer) clearTimeout(_resizeTimer);
+                            _resizeTimer = setTimeout(syncLayout, 60);
+                        };
+                        window.addEventListener('resize', _resizeListener);
+
+                        // 同时监听 wrapper 容器本身尺寸变化（例如布局动画、父级展开折叠）
+                        if (typeof ResizeObserver !== 'undefined') {
+                            _resizeObserver = new ResizeObserver(() => {
+                                if (_resizeTimer) clearTimeout(_resizeTimer);
+                                _resizeTimer = setTimeout(syncLayout, 60);
+                            });
+                            _resizeObserver.observe(wrapper);
+                        }
+
+                        // 清理
+                        const oldDestroy = options && options.destroy;
+                        if (typeof oldDestroy === 'function') {
+                            // noop
+                        }
 
                         updateProgress('准备完成...', 100);
                         resolve(model);
@@ -914,6 +953,18 @@ const Live2DLPK = (function () {
                     model: model,
                     app: _app,
                     destroy: function () {
+                        if (_resizeObserver) {
+                            try { _resizeObserver.disconnect(); } catch (e) {}
+                            _resizeObserver = null;
+                        }
+                        if (_resizeListener) {
+                            try { window.removeEventListener('resize', _resizeListener); } catch (e) {}
+                            _resizeListener = null;
+                        }
+                        if (_resizeTimer) {
+                            clearTimeout(_resizeTimer);
+                            _resizeTimer = null;
+                        }
                         if (_app) {
                             _app.destroy(true);
                             _app = null;
@@ -921,6 +972,8 @@ const Live2DLPK = (function () {
                         _model = null;
                         _canvas = null;
                         _container = null;
+                        _modelBaseW = 0;
+                        _modelBaseH = 0;
                     }
                 };
             });
