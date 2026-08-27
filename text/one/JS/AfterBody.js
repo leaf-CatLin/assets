@@ -664,10 +664,30 @@ function showAuthError(elementId, message) {
     if (el) el.textContent = message;
 }
 
+function setAuthLoading(btn, loading) {
+    if (!btn) return;
+    if (loading) {
+        if (btn.dataset.loading === '1') return;
+        btn.dataset.loading = '1';
+        btn.dataset.originText = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('auth-btn-loading');
+        btn.innerHTML = '<span class="auth-spinner"></span><span>处理中...</span>';
+    } else {
+        if (btn.dataset.loading !== '1') return;
+        btn.dataset.loading = '0';
+        btn.disabled = false;
+        btn.classList.remove('auth-btn-loading');
+        btn.innerHTML = btn.dataset.originText || btn.innerHTML;
+        delete btn.dataset.originText;
+    }
+}
+
 function handleLogin() {
     const name = document.getElementById('loginName').value.trim();
     const password = document.getElementById('loginPassword').value;
     const remember = document.getElementById('rememberMe').checked;
+    const loginBtn = document.querySelector('#loginForm .auth-btn.primary');
 
     if (!name) {
         showAuthError('loginError', '请输入用户名或邮箱');
@@ -678,6 +698,7 @@ function handleLogin() {
         return;
     }
 
+    setAuthLoading(loginBtn, true);
     apiFetch('/api/login', {
         method: 'POST',
         body: JSON.stringify({ name: name, password: password, remember: remember })
@@ -685,12 +706,17 @@ function handleLogin() {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
+            if (loginBtn) {
+                loginBtn.innerHTML = '<span class="auth-spinner"></span><span>登录成功，跳转中...</span>';
+            }
             window.location.href = '/';
         } else {
+            setAuthLoading(loginBtn, false);
             showAuthError('loginError', data.message || '登录失败');
         }
     })
     .catch(() => {
+        setAuthLoading(loginBtn, false);
         showAuthError('loginError', '网络错误，请稍后再试');
     });
 }
@@ -701,6 +727,7 @@ function handleRegister() {
     const password = document.getElementById('regPassword').value;
     const confirmPassword = document.getElementById('regConfirmPassword').value;
     const code = document.getElementById('regCode').value.trim().replace(/\D/g, '');
+    const registerBtn = document.querySelector('#registerForm .auth-btn.primary');
 
     if (stripEasterEgg(name).length < 2 || stripEasterEgg(name).length > 20) {
         showAuthError('registerError', '用户名需要2-20个字符（不含彩蛋）');
@@ -727,6 +754,7 @@ function handleRegister() {
         return;
     }
 
+    setAuthLoading(registerBtn, true);
     apiFetch('/api/register', {
         method: 'POST',
         body: JSON.stringify({ name: name, email: email, password: password, code: code })
@@ -734,12 +762,17 @@ function handleRegister() {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
+            if (registerBtn) {
+                registerBtn.innerHTML = '<span class="auth-spinner"></span><span>注册成功，跳转中...</span>';
+            }
             window.location.href = '/';
         } else {
+            setAuthLoading(registerBtn, false);
             showAuthError('registerError', data.message || '注册失败');
         }
     })
     .catch(() => {
+        setAuthLoading(registerBtn, false);
         showAuthError('registerError', '网络错误，请稍后再试');
     });
 }
@@ -1616,24 +1649,20 @@ function Action(){
     const searchInput = document.getElementById('search_input');
     const searchBtn = document.getElementById('search_button');
     if (searchInput && searchBtn) {
-        const search = document.getElementById('search');
+        const isMobile = function() { return window.innerWidth <= 500; };
         const doSearch = function() {
             const kw = searchInput.value.trim();
             if (kw) {
-                if (search) search.classList.remove('search-expanded');
                 window.location.href = '/search?k=' + encodeURIComponent(kw);
+            } else if (isMobile()) {
+                window.location.href = '/search';
             }
         };
         searchBtn.addEventListener('click', function(e) {
-            if (window.innerWidth <= 500) {
-                if (search && !search.classList.contains('search-expanded')) {
-                    e.preventDefault();
-                    search.classList.add('search-expanded');
-                    /* 延迟 focus，等 display:none → display:block 的重排完成后再聚焦，
-                       避免移动端浏览器因重排未完成导致输入字符反向 */
-                    setTimeout(function() { searchInput.focus(); }, 50);
-                    return;
-                }
+            if (isMobile()) {
+                e.preventDefault();
+                doSearch();
+                return;
             }
             doSearch();
         });
@@ -1643,14 +1672,8 @@ function Action(){
                 doSearch();
             }
             if (e.key === 'Escape') {
-                if (search) search.classList.remove('search-expanded');
                 searchInput.blur();
             }
-        });
-        searchInput.addEventListener('blur', function() {
-            setTimeout(function() {
-                if (search) search.classList.remove('search-expanded');
-            }, 200);
         });
     }
 }
@@ -2566,15 +2589,69 @@ let __commentReplyTarget = null;
 
 function _renderContent(content) {
     if (!content) return '';
-    const div = document.createElement('div');
-    div.textContent = content;
-    const escaped = div.innerHTML;
+    let html;
     try {
         if (typeof marked !== 'undefined' && marked.parse) {
-            return marked.parse(escaped, { breaks: true, gfm: true });
+            html = marked.parse(content, { breaks: true, gfm: true });
+        } else {
+            html = content;
         }
-    } catch(e) {}
-    return escaped;
+    } catch(e) {
+        html = content;
+    }
+    return _sanitizeHtml(html);
+}
+
+/* 清理 Markdown 渲染后的 HTML，移除危险标签/属性以防范 XSS。
+   允许保留常见格式标签，拦截 script/iframe/onclick 等。
+   同时将外部链接改写为 /GoTo?to=<encoded> 过渡页跳转。 */
+function _sanitizeHtml(html) {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    // 移除危险标签
+    const dangerTags = ['script', 'iframe', 'object', 'embed', 'form', 'style', 'link', 'meta'];
+    dangerTags.forEach(function(tag) {
+        const els = div.querySelectorAll(tag);
+        els.forEach(function(el) { el.remove(); });
+    });
+    // 移除所有 on* 事件属性与 javascript: 协议
+    const all = div.querySelectorAll('*');
+    all.forEach(function(el) {
+        Array.prototype.slice.call(el.attributes).forEach(function(attr) {
+            const name = attr.name.toLowerCase();
+            const val = attr.value.trim().toLowerCase();
+            if (name.startsWith('on')) {
+                el.removeAttribute(attr.name);
+            } else if ((name === 'href' || name === 'src') && val.startsWith('javascript:')) {
+                el.removeAttribute(attr.name);
+            }
+        });
+    });
+    // 外部链接改写为 /GoTo 过渡页（根域名 yjlt.top 直接放行）
+    const links = div.querySelectorAll('a[href]');
+    links.forEach(function(a) {
+        const href = a.getAttribute('href') || '';
+        if (_isExternalLink(href)) {
+            a.setAttribute('href', '/GoTo?to=' + encodeURIComponent(href));
+            a.setAttribute('rel', 'nofollow noopener noreferrer');
+            if (!a.getAttribute('target')) a.setAttribute('target', '_blank');
+        }
+    });
+    return div.innerHTML;
+}
+
+/* 判断链接是否为外部链接（非 yjlt.top 根域名）。
+   - 协议为 http/https 时按 hostname 判断
+   - 其他协议（mailto:、tel:、javascript: 已被清理等）视为外部需改写 */
+function _isExternalLink(href) {
+    if (!href) return false;
+    // 相对路径（/xxx、./xxx、#anchor）直接放行
+    if (href.charAt(0) === '/' || href.charAt(0) === '#' || href.charAt(0) === '?') return false;
+    const m = /^([a-zA-Z][a-zA-Z0-9+.\-]*):\/\/([^\/?#]+)/.exec(href);
+    if (!m) return false;
+    const host = m[2].toLowerCase();
+    if (host === 'yjlt.top' || host.endsWith('.yjlt.top')) return false;
+    return true;
 }
 
 function renderPostDetail(post, comments) {
@@ -3038,7 +3115,7 @@ function renderComment(c, parentMap, isReply = false) {
             <span class="comment-time">${timeStr}</span>
         </div>
         ${replyHtml}
-        <div class="comment-text">${c.content || ''}</div>
+        <div class="comment-text">${_renderContent(c.content || '')}</div>
         <div class="comment-footer">
             <span class="comment-like">
                 <i class="fa fa-thumbs-o-up"></i> ${c.likes || 0}
@@ -3291,9 +3368,21 @@ function loadHomePosts(forceRefresh) {
         });
 }
 
+let __homeRefreshLocked = false;
 function refreshHomePosts() {
-    __homePostsCache = null;
-    loadHomePosts(true);
+    if (__homeRefreshLocked) return;
+    __homeRefreshLocked = true;
+    const btn = document.getElementById('home-refresh-btn');
+    if (btn) btn.disabled = true;
+    try {
+        __homePostsCache = null;
+        loadHomePosts(true);
+    } finally {
+        setTimeout(() => {
+            __homeRefreshLocked = false;
+            if (btn) btn.disabled = false;
+        }, 5000);
+    }
 }
 
 function initForumPages() {
