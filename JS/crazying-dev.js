@@ -374,6 +374,14 @@
     /* ==================================================================
      * 6. 作品列表
      * ================================================================== */
+    /* 有公开状态页的项目（妖精论坛 yjlt.top 等）：在作品卡上给一个「网站状态」入口。
+       首页作品面板与 /MyWrite 页面共用 workCard()，所以两处会同时出现。 */
+    function hasStatusPage(job) {
+        var from = String(job.from || '');
+        var name = String(job.name || '');
+        return /yjlt\.top/i.test(from) || /妖精|论坛/.test(name);
+    }
+
     function workCard(job) {
         var running = Number(job.run) === 1;
         var canJoin = job.join !== 0 && job.join !== undefined && job.join !== null;
@@ -387,6 +395,7 @@
                 '<span class="work__badge' + (running ? ' is-running' : '') + '">' + (running ? '运行中' : '已停更') + '</span>' +
             '</div>' +
             '<div class="work__actions">' +
+                (hasStatusPage(job) ? '<a class="btn btn--status" href="/stats" title="查看网站状态统计">网站状态</a>' : '') +
                 '<button type="button" class="btn' + (canJoin ? '' : ' is-disabled') + '" data-work-join data-work-name="' + esc(job.name) + '"' + (canJoin ? '' : ' disabled') + '>加入</button>' +
                 '<button type="button" class="btn' + (canHelp ? '' : ' is-disabled') + '" data-work-help' + (canHelp ? '' : ' disabled') + '>赞助</button>' +
             '</div>' +
@@ -873,6 +882,519 @@
     }
 
     /* ==================================================================
+     * 15. 网站状态统计图（数据源：yjlt.top /api/status-log）
+     *   接口返回 { success, count, entries: [{ time, status, class? }] }
+     *   · entries 是时间倒序（最新在前），绘图前统一翻成由早到晚
+     *   · class 字段实测会缺失，所以状态分类一律用 status 数字自己推导
+     *   · 折线：一个请求一个点（横轴 = 请求序号，纵轴 = 状态码）
+     *   · 柱状：按时间分桶的堆叠柱（2xx/3xx/4xx/5xx），并叠一条总量折线
+     * ================================================================== */
+    var STATUS_API = CFG.status || 'https://www.yjlt.top/api/status-log';
+    /* 备用接口：yjlt.top 的裸域会 301 到 www，而那条跳转响应不带 CORS 头，
+       浏览器跨域 fetch 会直接死在跳转上 —— 所以两个都留着，谁能用就用谁 */
+    var STATUS_MIRRORS = ['https://www.yjlt.top/api/status-log', 'https://yjlt.top/api/status-log'];
+    var STATUS_REFRESH = 60000;   /* 自动刷新间隔（毫秒） */
+    var StatusChartReload = null;
+
+    var STATUS_CLASSES = [
+        { key: '2xx', label: '2xx 正常', match: function (s) { return s >= 200 && s < 300; } },
+        { key: '3xx', label: '3xx 跳转', match: function (s) { return s >= 300 && s < 400; } },
+        { key: '4xx', label: '4xx 请求异常', match: function (s) { return s >= 400 && s < 500; } },
+        { key: '5xx', label: '5xx 服务异常', match: function (s) { return s >= 500 && s < 600; } },
+        { key: 'other', label: '其他', match: function () { return true; } }
+    ];
+
+    function classifyStatus(status) {
+        for (var i = 0; i < STATUS_CLASSES.length; i += 1) {
+            if (STATUS_CLASSES[i].match(status)) return STATUS_CLASSES[i].key;
+        }
+        return 'other';
+    }
+
+    function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+    function fmtClock(ts) {
+        var d = new Date(ts);
+        return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
+
+    /* 把纵轴上限凑成整齐的数字 */
+    function niceMax(v) {
+        if (v <= 4) return 4;
+        var pow = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+        var steps = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+        for (var i = 0; i < steps.length; i += 1) {
+            var cand = Math.round(steps[i] * pow);
+            if (cand >= v) return cand;
+        }
+        return v;
+    }
+
+    function dotRadius(n) { return n > 140 ? 1.9 : n > 80 ? 2.3 : n > 40 ? 2.8 : 3.4; }
+
+    /* 从 0..n-1 里均匀挑 want 个下标（画横轴刻度用） */
+    function pickIndices(n, want) {
+        var out = [];
+        if (n <= 0) return out;
+        if (n <= want) {
+            for (var i = 0; i < n; i += 1) out.push(i);
+            return out;
+        }
+        for (var k = 0; k < want; k += 1) {
+            var v = Math.round(k * (n - 1) / (want - 1));
+            if (out.indexOf(v) === -1) out.push(v);
+        }
+        return out;
+    }
+
+    function initStatusChart() {
+        var root = qs('[data-status-chart]');
+        if (!root) return;
+
+        var statsBox = qs('[data-status-stats]', root);
+        var legendBox = qs('[data-status-legend]', root);
+        var canvas = qs('[data-status-canvas]', root);
+        var wrap = qs('[data-status-chart-wrap]', root);
+        var tipEl = qs('[data-status-tip]', root);
+        var recentBox = qs('[data-status-recent]', root);
+        var updatedEl = qs('[data-status-updated]', root);
+        if (!canvas || !wrap) return;
+
+        var mode = 'line';      /* line | bar */
+        var rows = [];          /* 全部日志，按时间由早到晚 */
+        var layout = null;      /* 当前图形的几何信息，供提示气泡命中用 */
+        var busy = false;
+        var rtimer = null;
+        var lastTipIdx = -1;
+
+        canvas.innerHTML = '<div class="state"><span class="state__icon">🐾</span>正在读取状态日志…</div>';
+
+        /* ---------------- 数据 ---------------- */
+        function parse(data) {
+            var raw = (data && data.entries) || [];
+            if (!Array.isArray(raw)) raw = [];
+            var out = [];
+            for (var i = 0; i < raw.length; i += 1) {
+                var item = raw[i] || {};
+                var s = Number(item.status);
+                if (!isFinite(s)) continue;
+                var t = Date.parse(item.time);
+                out.push({ t: isFinite(t) ? t : null, status: s, cls: classifyStatus(s) });
+            }
+            out.sort(function (a, b) {
+                var at = a.t === null ? Infinity : a.t;
+                var bt = b.t === null ? Infinity : b.t;
+                return at - bt;
+            });
+            return out;
+        }
+
+        function timedRows() {
+            return rows.filter(function (e) { return e.t !== null; });
+        }
+
+        function tally(list) {
+            var c = { '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0, 'other': 0 };
+            for (var i = 0; i < list.length; i += 1) c[list[i].cls] += 1;
+            return c;
+        }
+
+        /* ---------------- 汇总数字卡 ---------------- */
+        function renderStats() {
+            if (!statsBox) return;
+            var total = rows.length;
+            var c = tally(rows);
+            function pct(v) { return (total ? (v / total * 100) : 0).toFixed(1) + '%'; }
+            var ok = total ? (c['2xx'] + c['3xx']) / total * 100 : 0;
+            var cards = [
+                { key: 'total', label: '总请求', num: total, sub: '可用率 ' + ok.toFixed(1) + '%' },
+                { key: '2xx', label: '2xx 正常', num: c['2xx'], sub: pct(c['2xx']) },
+                { key: '3xx', label: '3xx 跳转', num: c['3xx'], sub: pct(c['3xx']) },
+                { key: '4xx', label: '4xx 请求异常', num: c['4xx'], sub: pct(c['4xx']) },
+                { key: '5xx', label: '5xx 服务异常', num: c['5xx'], sub: pct(c['5xx']) }
+            ];
+            if (c['other']) cards.push({ key: 'other', label: '其他状态', num: c['other'], sub: pct(c['other']) });
+            statsBox.innerHTML = cards.map(function (card) {
+                return '<div class="status__stat is-' + card.key + '">' +
+                    '<div class="status__stat-num">' + card.num + '</div>' +
+                    '<div class="status__stat-label">' + esc(card.label) + '</div>' +
+                    '<div class="status__stat-pct">' + esc(card.sub) + '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        /* ---------------- 图例 ---------------- */
+        function renderLegend() {
+            if (!legendBox) return;
+            legendBox.innerHTML = STATUS_CLASSES.map(function (c) {
+                return '<span class="status__legend-item">' +
+                    '<i class="status__legend-dot is-' + c.key + '"></i>' + esc(c.label) + '</span>';
+            }).join('');
+        }
+
+        /* ---------------- 最近请求明细 ---------------- */
+        function renderRecent() {
+            if (!recentBox) return;
+            var list = timedRows().slice(-8).reverse();
+            if (!list.length) { recentBox.innerHTML = ''; return; }
+            recentBox.innerHTML =
+                '<div class="status__recent-title">最近请求<span>共读入 ' + rows.length + ' 条日志</span></div>' +
+                '<ul class="status__recent-list">' +
+                list.map(function (e) {
+                    return '<li class="status__row is-' + e.cls + '">' +
+                        '<span class="status__row-pill">' + e.status + '</span>' +
+                        '<span class="status__row-time">' + fmtClock(e.t) + '</span>' +
+                    '</li>';
+                }).join('') +
+                '</ul>';
+        }
+
+        /* ---------------- 画布几何 ---------------- */
+        function geometry() {
+            var W = Math.max(240, Math.round(wrap.clientWidth || 320));
+            var H = W < 430 ? 196 : 248;
+            return { W: W, H: H, padL: 30, padR: 10, padT: 12, padB: 24 };
+        }
+
+        function emptyState(msg, icon) {
+            canvas.innerHTML = '<div class="state"><span class="state__icon">' + (icon || '🫧') + '</span>' + esc(msg) + '</div>';
+            layout = null;
+        }
+
+        function svgWrap(g, count, inner) {
+            return '<svg viewBox="0 0 ' + g.W + ' ' + g.H + '" width="' + g.W + '" height="' + g.H + '" ' +
+                'preserveAspectRatio="xMidYMid meet" role="img" ' +
+                'aria-label="网站状态统计图，共 ' + count + ' 次请求">' + inner + '</svg>';
+        }
+
+        /* 横向网格线 + 纵轴刻度 */
+        function gridSvg(g, ticks) {
+            return ticks.map(function (tk) {
+                return '<line class="st-grid" x1="' + g.padL + '" y1="' + tk.y.toFixed(1) + '" ' +
+                        'x2="' + (g.W - g.padR) + '" y2="' + tk.y.toFixed(1) + '"/>' +
+                    '<text class="st-tick" x="' + (g.padL - 6) + '" y="' + (tk.y + 3.5).toFixed(1) + '" text-anchor="end">' + esc(tk.text) + '</text>';
+            }).join('');
+        }
+
+        function axisSvg(g) {
+            var y = g.padT + (g.H - g.padT - g.padB);
+            return '<line class="st-axis" x1="' + g.padL + '" y1="' + y + '" x2="' + (g.W - g.padR) + '" y2="' + y + '"/>';
+        }
+
+        function xLabelsSvg(g, items) {
+            return items.map(function (it) {
+                return '<text class="st-tick" x="' + it.x.toFixed(1) + '" y="' + (g.H - 7) + '" text-anchor="' + it.anchor + '">' + esc(it.text) + '</text>';
+            }).join('');
+        }
+
+        /* ---------------- 折线：一个请求一个点 ---------------- */
+        function renderLine() {
+            var pts = timedRows();
+            if (pts.length < 2) { emptyState('日志条数太少，画不出折线喵', '🫧'); return; }
+
+            var g = geometry();
+            var plotW = g.W - g.padL - g.padR;
+            var plotH = g.H - g.padT - g.padB;
+
+            var codes = pts.map(function (e) { return e.status; });
+            var minS = Math.min.apply(null, codes);
+            var maxS = Math.max.apply(null, codes);
+            var lo = Math.floor(minS / 100) * 100;
+            var hi = Math.ceil(maxS / 100) * 100;
+            if (hi - lo < 200) { lo = Math.max(0, lo - 100); hi = lo + 200; }
+            var span = hi - lo;
+
+            function X(i) { return g.padL + (i / (pts.length - 1)) * plotW; }
+            function Y(s) { return g.padT + plotH - ((s - lo) / span) * plotH; }
+
+            var ticks = [];
+            for (var v = lo; v <= hi; v += 100) ticks.push({ y: Y(v), text: String(v) });
+
+            var poly = pts.map(function (e, i) { return X(i).toFixed(1) + ',' + Y(e.status).toFixed(1); }).join(' ');
+            var r = dotRadius(pts.length);
+            var dots = pts.map(function (e, i) {
+                return '<circle class="st-pt is-' + e.cls + '" cx="' + X(i).toFixed(1) + '" cy="' + Y(e.status).toFixed(1) + '" r="' + r + '"/>';
+            }).join('');
+
+            var idxs = pickIndices(pts.length, g.W < 430 ? 3 : 4);
+            var labels = idxs.map(function (i, k) {
+                return {
+                    x: X(i),
+                    text: fmtClock(pts[i].t),
+                    anchor: k === 0 ? 'start' : (k === idxs.length - 1 ? 'end' : 'middle')
+                };
+            });
+
+            canvas.innerHTML = svgWrap(g, pts.length,
+                gridSvg(g, ticks) + axisSvg(g) +
+                '<polyline class="st-line" points="' + poly + '"/>' + dots + xLabelsSvg(g, labels));
+
+            layout = {
+                g: g,
+                find: function (px) {
+                    var best = 0;
+                    var bestD = Infinity;
+                    for (var i = 0; i < pts.length; i += 1) {
+                        var d = Math.abs(X(i) - px);
+                        if (d < bestD) { bestD = d; best = i; }
+                    }
+                    return best;
+                },
+                point: function (i) {
+                    var e = pts[i];
+                    return {
+                        x: X(i),
+                        y: Y(e.status),
+                        html: '<div class="status__tip-row"><span class="status__tip-code is-' + e.cls + '">' + e.status + '</span>' +
+                              '<span>' + fmtClock(e.t) + '</span></div>' +
+                              '<div class="status__tip-bars">第 ' + (i + 1) + ' / ' + pts.length + ' 个请求</div>'
+                    };
+                }
+            };
+        }
+
+        /* ---------------- 柱状：按时间分桶堆叠 ---------------- */
+        function renderBar() {
+            var pts = timedRows();
+            if (!pts.length) { emptyState('这段时间还没有请求记录喵', '📭'); return; }
+
+            var g = geometry();
+            var plotW = g.W - g.padL - g.padR;
+            var plotH = g.H - g.padT - g.padB;
+
+            var t0 = pts[0].t;
+            var t1 = pts[pts.length - 1].t;
+            var spanMs = Math.max(t1 - t0, 1000);
+            var target = g.W < 430 ? 12 : 20;
+            var stepMs = Math.max(1000, Math.ceil(spanMs / target / 1000) * 1000);
+            var n = Math.floor(spanMs / stepMs) + 1;
+
+            var buckets = [];
+            for (var i = 0; i < n; i += 1) {
+                buckets.push({ t: t0 + i * stepMs, total: 0, c: { '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0, 'other': 0 } });
+            }
+            pts.forEach(function (e) {
+                var idx = Math.floor((e.t - t0) / stepMs);
+                if (idx < 0) idx = 0;
+                if (idx > n - 1) idx = n - 1;
+                buckets[idx].total += 1;
+                buckets[idx].c[e.cls] += 1;
+            });
+
+            var maxTotal = 0;
+            buckets.forEach(function (b) { if (b.total > maxTotal) maxTotal = b.total; });
+            var yMax = niceMax(maxTotal || 1);
+            function Y(v) { return g.padT + plotH - (v / yMax) * plotH; }
+
+            var slot = plotW / buckets.length;
+            var bw = Math.max(3, Math.min(slot * 0.66, 30));
+            var order = ['2xx', '3xx', '4xx', '5xx', 'other'];
+
+            var bars = '';
+            buckets.forEach(function (b, bi) {
+                var cx = g.padL + slot * (bi + 0.5);
+                var acc = 0;
+                order.forEach(function (k) {
+                    var v = b.c[k];
+                    if (!v) return;
+                    var y0 = Y(acc + v);
+                    var y1 = Y(acc);
+                    bars += '<rect class="st-seg is-' + k + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + y0.toFixed(1) +
+                        '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, y1 - y0).toFixed(1) + '" rx="1.5"/>';
+                    acc += v;
+                });
+            });
+
+            var totalPoly = buckets.map(function (b, bi) {
+                return (g.padL + slot * (bi + 0.5)).toFixed(1) + ',' + Y(b.total).toFixed(1);
+            }).join(' ');
+
+            var ticks = [0, 0.25, 0.5, 0.75, 1].map(function (rt) {
+                return { y: Y(yMax * rt), text: String(Math.round(yMax * rt)) };
+            });
+
+            var idxs = pickIndices(buckets.length, g.W < 430 ? 3 : 5);
+            var labels = idxs.map(function (bi, k) {
+                return {
+                    x: g.padL + slot * (bi + 0.5),
+                    text: fmtClock(buckets[bi].t),
+                    anchor: k === 0 ? 'start' : (k === idxs.length - 1 ? 'end' : 'middle')
+                };
+            });
+
+            canvas.innerHTML = svgWrap(g, pts.length,
+                gridSvg(g, ticks) + axisSvg(g) + bars +
+                '<polyline class="st-total" points="' + totalPoly + '"/>' + xLabelsSvg(g, labels));
+
+            layout = {
+                g: g,
+                find: function (px) {
+                    var idx = Math.floor((px - g.padL) / slot);
+                    if (idx < 0) idx = 0;
+                    if (idx > buckets.length - 1) idx = buckets.length - 1;
+                    return idx;
+                },
+                point: function (bi) {
+                    var b = buckets[bi];
+                    var per = order.filter(function (k) { return b.c[k]; }).map(function (k) {
+                        return '<span class="is-' + k + '">' + k + ' <i>' + b.c[k] + '</i></span>';
+                    }).join('');
+                    return {
+                        x: g.padL + slot * (bi + 0.5),
+                        y: Y(b.total),
+                        html: '<div class="status__tip-row"><span class="status__tip-code">' + b.total + '</span>' +
+                              '<span>' + fmtClock(b.t) + ' 起</span></div>' +
+                              '<div class="status__tip-bars">' + (per || '该时段无请求') + '</div>'
+                    };
+                }
+            };
+        }
+
+        function render() {
+            if (tipEl) tipEl.hidden = true;
+            lastTipIdx = -1;
+            if (mode === 'bar') renderBar(); else renderLine();
+        }
+
+        /* ---------------- 悬浮提示 ---------------- */
+        function pointerPos(e) {
+            var svg = canvas.querySelector('svg');
+            if (!svg || !layout) return null;
+            var rect = svg.getBoundingClientRect();
+            if (!rect.width) return null;
+            return {
+                x: (e.clientX - rect.left) * (layout.g.W / rect.width),
+                y: e.clientY - rect.top
+            };
+        }
+
+        function showTip(pos) {
+            if (!layout || !tipEl || !pos) return;
+            var idx = layout.find(pos.x);
+            if (idx === lastTipIdx && !tipEl.hidden) return;   /* 同一个目标就不重复排版了 */
+            lastTipIdx = idx;
+            var info = layout.point(idx);
+            if (!info) return;
+
+            tipEl.innerHTML = info.html;
+            tipEl.hidden = false;
+
+            var w = tipEl.offsetWidth;
+            var h = tipEl.offsetHeight;
+            var left = info.x + 14;
+            var top = info.y - h - 12;
+            if (left + w > layout.g.W - 4) left = info.x - w - 14;
+            if (left < 4) left = 4;
+            if (top < 4) top = info.y + 16;
+            if (top + h > layout.g.H - 2) top = Math.max(4, layout.g.H - h - 2);
+            tipEl.style.left = Math.round(left) + 'px';
+            tipEl.style.top = Math.round(top) + 'px';
+        }
+
+        on(wrap, 'pointermove', function (e) { showTip(pointerPos(e)); });
+        on(wrap, 'pointerdown', function (e) { showTip(pointerPos(e)); });
+        on(wrap, 'pointerleave', function () { if (tipEl) tipEl.hidden = true; });
+
+        /* ---------------- 形态切换 ---------------- */
+        qsa('[data-status-mode]', root).forEach(function (btn) {
+            on(btn, 'click', function () {
+                var next = btn.getAttribute('data-status-mode');
+                if (next === mode) return;
+                mode = next;
+                qsa('[data-status-mode]', root).forEach(function (b) {
+                    var active = b.getAttribute('data-status-mode') === mode;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+                render();
+            });
+        });
+
+        /* ---------------- 取数 ---------------- */
+        /* 候选接口：主地址 + 备用地址（去掉重复）。
+           跨域下裸域 301 会丢 CORS 头，所以得能自动切到能用的那个。 */
+        var apiUrls = [STATUS_API];
+        STATUS_MIRRORS.forEach(function (u) { if (apiUrls.indexOf(u) === -1) apiUrls.push(u); });
+        var activeApi = 0;   /* 当前能用的接口下标，下次优先用它 */
+
+        function fetchJson(url) {
+            return fetch(url, { cache: 'no-store' })
+                .then(function (res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(function (data) {
+                    if (data && data.success === false) throw new Error('接口返回 success=false');
+                    return data;
+                });
+        }
+
+        function onData(data) {
+            rows = parse(data);
+            if (!rows.length) {
+                if (statsBox) statsBox.innerHTML = '';
+                if (legendBox) legendBox.innerHTML = '';
+                if (recentBox) recentBox.innerHTML = '';
+                emptyState('暂时还没有状态日志喵～', '📭');
+            } else {
+                renderStats();
+                renderLegend();
+                renderRecent();
+                render();
+            }
+            if (updatedEl) updatedEl.textContent = '最后更新 ' + fmtClock(Date.now());
+        }
+
+        function onFailed() {
+            if (!rows.length) {
+                emptyState('状态日志读取失败，稍后再来看看喵', '💤');
+                if (updatedEl) updatedEl.textContent = '读取失败';
+            } else if (updatedEl) {
+                updatedEl.textContent = '刷新失败 · ' + fmtClock(Date.now());
+            }
+        }
+
+        function load() {
+            if (busy) return;
+            busy = true;
+
+            var order = [];
+            for (var i = 0; i < apiUrls.length; i += 1) order.push((activeApi + i) % apiUrls.length);
+            var k = 0;
+
+            (function attempt() {
+                if (k >= order.length) { busy = false; onFailed(); return; }
+                var idx = order[k];
+                k += 1;
+                fetchJson(apiUrls[idx])
+                    .then(function (data) {
+                        busy = false;
+                        activeApi = idx;
+                        onData(data);
+                    })
+                    .catch(function (err) {
+                        console.warn('[status] ' + apiUrls[idx] + ' 读取失败：', err && err.message);
+                        attempt();
+                    });
+            })();
+        }
+        StatusChartReload = load;
+        load();
+
+        /* 自动刷新：页面在后台就不打扰接口了 */
+        setInterval(function () {
+            if (document.hidden) return;
+            load();
+        }, STATUS_REFRESH);
+
+        /* 宽度变了就重画，文字才不会被缩放糊掉 */
+        on(window, 'resize', function () {
+            clearTimeout(rtimer);
+            rtimer = setTimeout(function () { if (layout) render(); }, 180);
+        });
+    }
+
+    /* ==================================================================
      * 启动
      * ================================================================== */
     function boot() {
@@ -887,6 +1409,7 @@
         initWorks();
         initFriends();
         initArticle();
+        initStatusChart();
         initCopy();
         initContact();
         initAbout();
@@ -907,6 +1430,8 @@
         theme: Theme,
         modal: Modal,
         copy: copyText,
-        reveal: function () { Reveal.scan(); }
+        reveal: function () { Reveal.scan(); },
+        /* 手动重新拉取状态日志（调试 / 二次开发用） */
+        statusReload: function () { if (StatusChartReload) StatusChartReload(); }
     };
 })();
