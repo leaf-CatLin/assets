@@ -38,7 +38,7 @@ jobs:
           # 生成favicon
           convert raw-avatar.png -resize 48x48 -define icon:auto-resize=48,32,16 favicon.ico
           # 生成me.png
-          cp raw-avatar.png me.png
+          cp raw-avatar.png self/avatar.png
           
           rm -f raw-avatar.png
 
@@ -47,7 +47,7 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add me.png me.png
+          git add self/avatar.png self/avatar.png
           
           # 没有变更就跳过提交，避免报错
           git diff --cached --quiet || {
