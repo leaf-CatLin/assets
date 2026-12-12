@@ -188,3 +188,5 @@ cython_debug/
 \...*
 data/
 *测试*.*
+.ai/
+罗战1/
