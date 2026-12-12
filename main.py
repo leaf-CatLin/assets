@@ -8,7 +8,8 @@
       无参数  文件 > 2MB 跳 raw，否则直接返回文件
   - 指向目录：
       无参数  返回目录内文件/子目录列表（JSON）
-      ?choose=N 随机取 N 个文件，返回完整 URL 列表（N=1 时直接返回单个 URL 字符串）
+      ?choose=N 从「当前目录的直接子文件」中随机取 N 个（不含子文件夹、不递归），
+                返回完整 URL 列表（N=1 时直接返回单个 URL 字符串）
   - 每个被访问的目录若存在 assets.json，则读取其中的域名列表作为可访问来源白名单；
     文件不存在、读取失败或解析失败一律视为“均可访问”。
 
@@ -303,16 +304,23 @@ def _serve_file(path: Path):
     return _send_file(path)
 
 
-def _iter_files(directory: Path):
-    """递归收集目录下的文件，跳过隐藏项与 assets.json。"""
-    for root, dirnames, filenames in os.walk(directory):
-        dirnames[:] = sorted(
-            d for d in dirnames if not d.startswith(".") and d not in SKIP_NAMES
-        )
-        for name in sorted(filenames):
-            if name.startswith(".") or name == ASSETS_JSON_NAME:
-                continue
-            yield Path(root) / name
+def _direct_files(directory: Path) -> list[Path]:
+    """收集目录下的「直接」文件：不递归子目录，也不包含子文件夹本身。
+
+    跳过隐藏项与 assets.json。
+    """
+    try:
+        entries = sorted(directory.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return []
+    return [
+        child
+        for child in entries
+        if child.is_file()
+        and not child.name.startswith(".")
+        and child.name != ASSETS_JSON_NAME
+        and child.name not in SKIP_NAMES
+    ]
 
 
 def _listing(directory: Path):
@@ -357,7 +365,7 @@ def _choose(directory: Path, raw_value: str | None):
     else:
         raise ApiError(f"choose 参数需要整数，收到 {text!r}", 400)
 
-    pool = list(_iter_files(directory))
+    pool = _direct_files(directory)
     picked = random.sample(pool, min(wanted, len(pool))) if pool else []
     urls = [_public_url(p) for p in picked]
     # 只有一个时不构成列表
